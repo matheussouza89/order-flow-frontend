@@ -1,0 +1,40 @@
+import { isAxiosError } from 'axios'
+
+export type ApiFailure =
+  | { kind: 'http'; status: number; message: string; errors: Record<string, string> }
+  | { kind: 'network' }
+  | { kind: 'timeout' }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function readErrors(value: unknown): Record<string, string> {
+  if (!isRecord(value)) return {}
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
+  )
+}
+
+export function toApiFailure(error: unknown): ApiFailure {
+  if (isAxiosError(error) && error.response) {
+    const data: unknown = error.response.data
+    return {
+      kind: 'http',
+      status: error.response.status,
+      message: isRecord(data) && typeof data.message === 'string' ? data.message : '',
+      errors: isRecord(data) ? readErrors(data.errors) : {},
+    }
+  }
+  if (isAxiosError(error) && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')) {
+    return { kind: 'timeout' }
+  }
+  return { kind: 'network' }
+}
+
+export function isTransient(failure: ApiFailure): boolean {
+  if (failure.kind !== 'http') return true
+  return failure.status === 503 || failure.status === 504
+}
