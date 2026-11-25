@@ -1,5 +1,5 @@
 import { http, HttpResponse, type RequestHandler } from 'msw'
-import type { ProductResponse } from '@/shared/api/types'
+import type { ProductResponse, TokenResponse } from '@/shared/api/types'
 import { products } from './data/products'
 import { cartResponse, db } from './db'
 
@@ -13,7 +13,7 @@ function base64Url(value: object): string {
   return btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
 }
 
-export function mockTokens(sub = 'cliente-mock', role: 'USER' | 'ADMIN' = 'USER') {
+export function mockTokens(sub = 'cliente-mock', role: 'USER' | 'ADMIN' = 'USER'): TokenResponse {
   const now = Math.floor(Date.now() / 1000)
   const payload = { iss: 'orderflow', sub, roles: [role], iat: now, exp: now + 900 }
   return {
