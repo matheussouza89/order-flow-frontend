@@ -1,14 +1,27 @@
-import type { CartItemResponse } from '@/shared/api/types'
+import type {
+  CartItemResponse,
+  OrderResponse,
+  OrderStatus,
+  PaymentResponse,
+} from '@/shared/api/types'
 import { products } from './data/products'
 
 type CartLine = { productId: string; quantity: number }
 
 export const db = {
   cart: [] as CartLine[],
+  orders: [] as OrderResponse[],
+  payments: [] as PaymentResponse[],
 }
 
 export function resetDb() {
   db.cart = []
+  db.orders = []
+  db.payments = []
+}
+
+function cents(value: number) {
+  return Math.round(value * 100) / 100
 }
 
 export function cartResponse() {
@@ -21,10 +34,50 @@ export function cartResponse() {
         productName: product.name,
         quantity: line.quantity,
         price: product.price,
-        totalPrice: Math.round(product.price * line.quantity * 100) / 100,
+        totalPrice: cents(product.price * line.quantity),
       },
     ]
   })
-  const total = Math.round(items.reduce((sum, item) => sum + item.totalPrice, 0) * 100) / 100
+  const total = cents(items.reduce((sum, item) => sum + item.totalPrice, 0))
   return { id: 'cliente-1', items, total }
+}
+
+let sequence = 0
+
+export function createOrder(
+  lines: { productId: string; quantity: number; unitPrice?: number }[],
+  status: OrderStatus = 'PENDING',
+  createdAt = new Date().toISOString(),
+): OrderResponse {
+  sequence += 1
+  const items = lines.map((line, index) => {
+    const product = products.find((item) => item.id === line.productId)
+    const unitPrice = line.unitPrice ?? product?.price ?? 0
+    return {
+      id: `item-${sequence}-${index}`,
+      productId: line.productId,
+      productName: product?.name ?? 'Produto removido',
+      unitPrice,
+      quantity: line.quantity,
+      subtotal: cents(unitPrice * line.quantity),
+    }
+  })
+  const order: OrderResponse = {
+    id: `${String(sequence).padStart(8, '0')}-7b0d-4c1a-9e2f-51d0a8c4b7e3`,
+    status,
+    total: cents(items.reduce((sum, item) => sum + item.subtotal, 0)),
+    items,
+    createdAt,
+    updatedAt: createdAt,
+  }
+  db.orders.unshift(order)
+  return order
+}
+
+export function updateOrderStatus(id: string, status: OrderStatus): OrderResponse | null {
+  const order = db.orders.find((item) => item.id === id)
+  if (!order) return null
+  order.status = status
+  order.updatedAt = new Date().toISOString()
+  return order
 }

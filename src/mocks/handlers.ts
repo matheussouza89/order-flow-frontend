@@ -1,7 +1,7 @@
 import { http, HttpResponse, type RequestHandler } from 'msw'
-import type { ProductResponse, TokenResponse } from '@/shared/api/types'
+import type { OrderStatus, ProductResponse, TokenResponse } from '@/shared/api/types'
 import { products } from './data/products'
-import { cartResponse, db } from './db'
+import { cartResponse, createOrder, db, updateOrderStatus } from './db'
 
 export const API = 'http://localhost:8080'
 
@@ -110,4 +110,53 @@ export const cartHandlers: RequestHandler[] = [
   }),
 ]
 
-export const handlers: RequestHandler[] = [...authHandlers, ...catalogHandlers, ...cartHandlers]
+const TRANSITIONS: Record<string, { from: OrderStatus[]; to: OrderStatus; message: string }> = {
+  confirm: { from: ['PENDING'], to: 'CONFIRMED', message: 'Only pending orders can be confirmed' },
+  cancel: {
+    from: ['PENDING', 'CONFIRMED'],
+    to: 'CANCELLED',
+    message: 'Only pending or confirmed orders can be cancelled',
+  },
+}
+
+export const orderHandlers: RequestHandler[] = [
+  http.post(`${API}/cart/checkout`, () => {
+    const cart = cartResponse()
+    if (db.cart.length === 0) return errorBody(404, 'Could not find: cliente-1')
+    const order = createOrder(
+      cart.items.map(({ productId, quantity }) => ({ productId, quantity })),
+    )
+    db.cart = []
+    return HttpResponse.json(order)
+  }),
+  http.get(`${API}/orders`, ({ request }) => {
+    const url = new URL(request.url)
+    const page = Number(url.searchParams.get('page') ?? 0)
+    const size = Number(url.searchParams.get('size') ?? 20)
+    return HttpResponse.json({
+      content: db.orders.slice(page * size, page * size + size),
+      page,
+      size,
+      totalElements: db.orders.length,
+      totalPages: Math.ceil(db.orders.length / size),
+    })
+  }),
+  http.get(`${API}/orders/:id`, ({ params }) => {
+    const order = db.orders.find((item) => item.id === params.id)
+    return order ? HttpResponse.json(order) : errorBody(404, `Could not find: ${params.id}`)
+  }),
+  http.post(`${API}/orders/:id/:action`, ({ params }) => {
+    const transition = TRANSITIONS[String(params.action)]
+    const order = db.orders.find((item) => item.id === params.id)
+    if (!transition || !order) return errorBody(404, `Could not find: ${params.id}`)
+    if (!transition.from.includes(order.status)) return errorBody(409, transition.message)
+    return HttpResponse.json(updateOrderStatus(order.id, transition.to))
+  }),
+]
+
+export const handlers: RequestHandler[] = [
+  ...authHandlers,
+  ...catalogHandlers,
+  ...cartHandlers,
+  ...orderHandlers,
+]

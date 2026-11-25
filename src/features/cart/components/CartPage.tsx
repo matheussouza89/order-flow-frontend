@@ -1,29 +1,56 @@
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
 import { useDelayedFlag } from '@/shared/lib/useDelayedFlag'
-import { buttonVariants } from '@/shared/ui/Button'
+import { Button, buttonVariants } from '@/shared/ui/Button'
 import { ErrorBlock } from '@/shared/ui/ErrorBlock'
+import { Note } from '@/shared/ui/Note'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { useCart, useRemoveItem, useSetQuantity } from '../hooks'
+import { useCheckout } from '../hooks/useCheckout'
 import { CartLine } from './CartLine'
 import { CartTotalBar } from './CartTotalBar'
 
-type CartPageProps = {
-  locked?: boolean
-  notices?: ReactNode
-  finalizeButton: ReactNode
-}
+const UNCERTAIN_TEXT =
+  'Não sabemos se o pedido foi criado. Tente de novo sem mudar o carrinho: se ele já existe, você recebe o mesmo pedido.'
 
 function itemsLabel(count: number): string {
   return count === 1 ? '1 item' : `${count} itens`
 }
 
-export function CartPage({ locked = false, notices, finalizeButton }: CartPageProps) {
+function removedText(count: number): string {
+  return count === 1
+    ? '1 item saiu do catálogo e foi tirado do carrinho. Confira e finalize de novo.'
+    : `${count} itens saíram do catálogo e foram tirados do carrinho. Confira e finalize de novo.`
+}
+
+export function CartPage() {
   const cart = useCart()
   const setQuantity = useSetQuantity()
   const remove = useRemoveItem()
+  const checkout = useCheckout()
   const showSkeleton = useDelayedFlag(cart.isPending)
+  const locked = checkout.locked
+
+  const notices = (
+    <>
+      {checkout.status === 'phantoms-removed' && (
+        <Note tone="warning">{removedText(checkout.removedCount)}</Note>
+      )}
+      {checkout.status === 'uncertain' && <Note tone="warning">{UNCERTAIN_TEXT}</Note>}
+      {checkout.failure && <Note tone="danger">{checkout.failure}</Note>}
+    </>
+  )
+
+  const finalizeButton = (
+    <Button
+      variant="primary"
+      block
+      pending={checkout.status === 'sending'}
+      onClick={checkout.finalize}
+    >
+      {checkout.status === 'uncertain' ? 'Tentar de novo' : 'Finalizar compra'}
+    </Button>
+  )
 
   if (cart.isError && !cart.data) {
     return (
