@@ -10,7 +10,7 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createAppRouter } from '@/app/router'
 import { createQueryClient } from '@/app/queryClient'
-import { signIn, signOut, type Session } from '@/features/auth'
+import { installSessionInterceptors, signIn, signOut, type Session } from '@/features/auth'
 import { fakeTokens } from './jwt'
 
 type RenderOptions = {
@@ -39,6 +39,7 @@ function mockWidth(width: number) {
 
 async function prepare({ session = null, width = 1280 }: RenderOptions) {
   mockWidth(width)
+  installSessionInterceptors()
   if (session) signIn(fakeTokens({ sub: session.userId, role: session.role }))
   else await signOut()
 }

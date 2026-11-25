@@ -1,22 +1,33 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
-import { useSession, type Session } from '@/features/auth'
+import { signOut, useSession, type Session } from '@/features/auth'
 import { MOBILE_QUERY, useMediaQuery } from '@/shared/lib/useMediaQuery'
+import { showSuccess } from '@/shared/ui/Toaster'
 import { barButtonClass, ThemeButton, ThemeChoice } from './ThemeControls'
 
 const barLinkClass =
   'inline-flex h-full items-center px-2 text-[15px] font-medium whitespace-nowrap text-bar-muted hover:text-bar-ink aria-[current=page]:text-bar-ink aria-[current=page]:shadow-[inset_0_-2px_0_var(--ring-dark)]'
 
 const menuLinkClass =
-  'flex h-12 items-center px-4 text-base font-medium aria-[current=page]:bg-accent-soft aria-[current=page]:shadow-[inset_3px_0_0_var(--accent)]'
+  'flex h-12 w-full items-center px-4 text-left text-base font-medium aria-[current=page]:bg-accent-soft aria-[current=page]:shadow-[inset_3px_0_0_var(--accent)]'
 
 function isCustomer(session: Session | null): boolean {
   return session?.role === 'USER'
 }
 
+function useSignOut() {
+  const navigate = useNavigate()
+  return async () => {
+    await signOut()
+    await navigate({ to: '/' })
+    showSuccess('Você saiu da conta')
+  }
+}
+
 function DesktopNav({ session }: { session: Session | null }) {
+  const leave = useSignOut()
   return (
     <>
       <nav aria-label="Loja" className="flex h-full items-stretch gap-2">
@@ -39,6 +50,11 @@ function DesktopNav({ session }: { session: Session | null }) {
           </Link>
         )}
       </nav>
+      {session && (
+        <button type="button" className={barButtonClass} onClick={() => void leave()}>
+          Sair
+        </button>
+      )}
       <ThemeButton />
     </>
   )
@@ -46,6 +62,7 @@ function DesktopNav({ session }: { session: Session | null }) {
 
 function MobileMenu({ session }: { session: Session | null }) {
   const [open, setOpen] = useState(false)
+  const leave = useSignOut()
   const close = () => setOpen(false)
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -88,6 +105,21 @@ function MobileMenu({ session }: { session: Session | null }) {
           </nav>
           <div className="mx-4 my-2 border-t border-line-soft" />
           <ThemeChoice />
+          {session && (
+            <>
+              <div className="mx-4 my-2 border-t border-line-soft" />
+              <button
+                type="button"
+                className={menuLinkClass}
+                onClick={() => {
+                  close()
+                  void leave()
+                }}
+              >
+                Sair
+              </button>
+            </>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

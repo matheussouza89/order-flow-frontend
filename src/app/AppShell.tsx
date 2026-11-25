@@ -1,6 +1,7 @@
 import { Outlet } from '@tanstack/react-router'
 import { Toaster } from '@/shared/ui/Toaster'
 import { ConnectionBanner } from './ConnectionBanner'
+import { SessionEndedRedirect } from './SessionEndedRedirect'
 import { TopBar } from './TopBar'
 
 export function AppShell() {
@@ -18,6 +19,7 @@ export function AppShell() {
         <Outlet />
       </main>
       <Toaster />
+      <SessionEndedRedirect />
     </div>
   )
 }

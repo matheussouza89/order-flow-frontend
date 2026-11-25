@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -62,6 +62,50 @@ describe('topo no celular', () => {
     await user.click(await screen.findByRole('button', { name: 'Escuro' }))
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(screen.getByRole('button', { name: 'Escuro' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('sessão no topo', () => {
+  it('mostra Sair para o cliente no topo', async () => {
+    await renderRoute('/', { session: customer })
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Sair' })).toBeVisible()
+  })
+
+  it('mostra Sair dentro do Menu no celular', async () => {
+    const user = userEvent.setup()
+    await renderRoute('/', { session: customer, width: 360 })
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(
+      await within(await screen.findByRole('dialog')).findByRole('button', { name: 'Sair' }),
+    ).toBeVisible()
+  })
+
+  it('Sair leva ao catálogo e confirma', async () => {
+    const user = userEvent.setup()
+    const { router } = await renderRoute('/conta', { session: customer })
+    await user.click(screen.getByRole('button', { name: 'Sair' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(await screen.findByText('Você saiu da conta')).toBeInTheDocument()
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Entrar' })).toBeVisible()
+  })
+
+  it('troca Sair por Entrar quando outra aba sai', async () => {
+    await renderRoute('/', { session: customer })
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'orderflow.refresh', newValue: null }),
+      )
+    })
+    expect(
+      await within(screen.getByRole('banner')).findByRole('link', { name: 'Entrar' }),
+    ).toBeVisible()
+  })
+
+  it('não mostra Pedidos nem Carrinho para o admin', async () => {
+    await renderRoute('/', { session: { userId: 'admin-1', role: 'ADMIN' } })
+    const banner = screen.getByRole('banner')
+    expect(within(banner).queryByRole('link', { name: 'Pedidos' })).toBeNull()
+    expect(within(banner).queryByRole('link', { name: /Carrinho/ })).toBeNull()
   })
 })
 

@@ -1,5 +1,15 @@
+export { LoginPage } from './components/LoginPage'
+export { RegisterPage } from './components/RegisterPage'
 export { homeFor, requireCustomer, sanitizeReturnTo } from './guards'
 export { installSessionInterceptors } from './interceptors'
+export {
+  authSearchSchema,
+  emailSchema,
+  nameSchema,
+  passwordSchema,
+  translateFieldError,
+  type AuthSearch,
+} from './schemas'
 export {
   getAccessToken,
   getSession,
