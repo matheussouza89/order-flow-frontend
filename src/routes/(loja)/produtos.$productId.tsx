@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
+import { AddToCartButton } from '@/features/cart'
 import { productQuery, ProductDetailPage } from '@/features/catalog'
 import { toApiFailure } from '@/shared/api/failure'
 import { ErrorBlock } from '@/shared/ui/ErrorBlock'
@@ -28,5 +29,12 @@ export const Route = createFileRoute('/(loja)/produtos/$productId')({
 
 function ProductRoute() {
   const { productId } = Route.useParams()
-  return <ProductDetailPage productId={productId} />
+  return (
+    <ProductDetailPage
+      productId={productId}
+      renderAction={(product, quantity) => (
+        <AddToCartButton product={product} quantity={quantity} variant="detail" />
+      )}
+    />
+  )
 }

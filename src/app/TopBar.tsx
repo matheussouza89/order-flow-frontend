@@ -1,8 +1,9 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Menu, X } from 'lucide-react'
+import { Menu, ShoppingCart, X } from 'lucide-react'
 import { useState } from 'react'
 import { signOut, useSession, type Session } from '@/features/auth'
+import { useCartCount } from '@/features/cart'
 import { MOBILE_QUERY, useMediaQuery } from '@/shared/lib/useMediaQuery'
 import { showSuccess } from '@/shared/ui/Toaster'
 import { barButtonClass, ThemeButton, ThemeChoice } from './ThemeControls'
@@ -15,6 +16,20 @@ const menuLinkClass =
 
 function isCustomer(session: Session | null): boolean {
   return session?.role === 'USER'
+}
+
+function cartLabel(count: number): string {
+  return count === 1 ? 'Carrinho, 1 item' : `Carrinho, ${count} itens`
+}
+
+function CartLink({ className, compact }: { className: string; compact: boolean }) {
+  const count = useCartCount()
+  return (
+    <Link to="/carrinho" aria-label={cartLabel(count)} className={className}>
+      <ShoppingCart aria-hidden="true" className="size-5" />
+      <span className="num">{compact ? count : `Carrinho (${count})`}</span>
+    </Link>
+  )
 }
 
 function useSignOut() {
@@ -42,6 +57,7 @@ function DesktopNav({ session }: { session: Session | null }) {
             <Link to="/conta" className={barLinkClass}>
               Conta
             </Link>
+            <CartLink className={`${barLinkClass} gap-1.5`} compact={false} />
           </>
         )}
         {!session && (
@@ -66,6 +82,7 @@ function MobileMenu({ session }: { session: Session | null }) {
   const close = () => setOpen(false)
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
+      {isCustomer(session) && <CartLink className={barButtonClass} compact />}
       <Dialog.Trigger asChild>
         <button type="button" className={barButtonClass}>
           {open ? (

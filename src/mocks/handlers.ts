@@ -1,6 +1,7 @@
 import { http, HttpResponse, type RequestHandler } from 'msw'
 import type { ProductResponse } from '@/shared/api/types'
 import { products } from './data/products'
+import { cartResponse, db } from './db'
 
 export const API = 'http://localhost:8080'
 
@@ -83,4 +84,30 @@ export const catalogHandlers: RequestHandler[] = [
   }),
 ]
 
-export const handlers: RequestHandler[] = [...authHandlers, ...catalogHandlers]
+export const cartHandlers: RequestHandler[] = [
+  http.get(`${API}/cart`, () =>
+    db.cart.length === 0
+      ? errorBody(404, 'Could not find: cliente-1')
+      : HttpResponse.json(cartResponse()),
+  ),
+  http.post(`${API}/cart/items`, async ({ request }) => {
+    const body = (await request.json()) as { productId: string; quantity: number }
+    const line = db.cart.find((item) => item.productId === body.productId)
+    if (line) line.quantity += body.quantity
+    else db.cart.push({ productId: body.productId, quantity: body.quantity })
+    return HttpResponse.json(cartResponse())
+  }),
+  http.put(`${API}/cart/items/:id`, async ({ params, request }) => {
+    const body = (await request.json()) as { quantity: number }
+    db.cart = db.cart
+      .map((item) => (item.productId === params.id ? { ...item, quantity: body.quantity } : item))
+      .filter((item) => item.quantity > 0)
+    return HttpResponse.json(cartResponse())
+  }),
+  http.delete(`${API}/cart/items/:id`, ({ params }) => {
+    db.cart = db.cart.filter((item) => item.productId !== params.id)
+    return HttpResponse.json(cartResponse())
+  }),
+]
+
+export const handlers: RequestHandler[] = [...authHandlers, ...catalogHandlers, ...cartHandlers]

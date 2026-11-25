@@ -1,4 +1,5 @@
 import { Outlet } from '@tanstack/react-router'
+import { ResumeAddIntent } from '@/features/cart'
 import { Toaster } from '@/shared/ui/Toaster'
 import { ConnectionBanner } from './ConnectionBanner'
 import { SessionEndedRedirect } from './SessionEndedRedirect'
@@ -20,6 +21,7 @@ export function AppShell() {
       </main>
       <Toaster />
       <SessionEndedRedirect />
+      <ResumeAddIntent />
     </div>
   )
 }

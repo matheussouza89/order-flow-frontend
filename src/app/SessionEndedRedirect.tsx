@@ -7,7 +7,8 @@ export function SessionEndedRedirect() {
   useEffect(
     () =>
       onSessionEnded(() => {
-        const volta = router.state.location.href
+        const { pathname, href: volta } = router.state.location
+        if (pathname === '/entrar' || pathname === '/criar-conta') return
         void router.navigate({ to: '/entrar', search: { motivo: 'sessao', volta } })
       }),
     [router],

@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
+import { resetDb } from '@/mocks/db'
 import { server } from '@/mocks/server'
 
 beforeAll(() => {
@@ -24,6 +25,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   server.resetHandlers()
+  resetDb()
   localStorage.clear()
   sessionStorage.clear()
 })
