@@ -90,7 +90,9 @@ as regras da §4.5 ficam explícitas no interceptor:
 - um refresh por vez (promise compartilhada), coordenado entre abas;
 - 401 vindo de `/auth/*` é definitivo, nunca dispara refresh;
 - em 401 de rota protegida, um refresh e **uma** repetição;
-- refresh nunca é repetido depois de timeout, 504 ou erro de rede;
+- refresh nunca é repetido na hora depois de timeout, 504 ou erro de rede: a
+  próxima tentativa só sai 5 s depois, com todas as abas avisadas (spec 001,
+  FR-009);
 - nada de `Authorization` nas rotas públicas (§4.1), nada de `withCredentials`,
   e nenhum retry automático (sem `axios-retry`).
 
@@ -479,6 +481,13 @@ Alternativa: **dois apps num monorepo**, com separação forte, mas com
 workspace, pacote de UI compartilhado e dois deploys. Mais infraestrutura que
 produto.
 
+Admin na loja: depois do login, o admin vai ao backoffice. Na loja, vê o
+catálogo, sem carrinho nem Meus pedidos. Para ele, `GET /orders` devolve os
+pedidos de todos os clientes, sem `userId` para filtrar (§5.4); "Meus pedidos"
+mostraria pedidos alheios, e a revisão deixaria confirmar ou cancelar pedido
+de outro cliente. Custo aceito: para testar a compra, é preciso uma conta de
+cliente.
+
 ### Compra em dois passos: finalizar e confirmar
 
 O checkout cria o pedido como `PENDING` e não confirma; a cobrança só começa
@@ -539,6 +548,11 @@ prejudica.
 
 Custo aceito: o front restringe o que a API permite, e o cliente não tem
 saída pela loja depois de confirmar.
+
+Exceção: com o pagamento recusado, nada foi cobrado, então o pedido confirmado
+pode ser cancelado. Sem isso, ele ficaria "Confirmado" para sempre, porque não
+há como pagar de novo. Com o pagamento que falhou, não: a cobrança pode ter
+acontecido (§9.8, item 48), e o texto pede para conferir o extrato.
 
 ### Polling do pagamento e atualização do pedido
 
@@ -622,7 +636,8 @@ Cada serviço do backend cai sozinho: com o catálogo fora, os pedidos continuam
   voltou; quando volta, a faixa some e o que falhou é lido de novo. Os blocos
   dizem só o que não carregou, sem repetir a explicação. Risco: um erro gerado
   pelo próprio gateway pode chegar sem CORS e parecer erro de rede (§11, item
-  20).
+  20). A primeira tarefa do plano confere; se faltar, o gateway do backend é
+  corrigido.
 - **Sem acesso:** o link do backoffice só aparece para admin. Quem abre o
   endereço sem o papel vê "Esta área é só para administradores" com "Voltar à
   loja", em vez de voltar à loja sem saber por quê.
@@ -723,7 +738,7 @@ Loja:
     traduzido), falhou (sem prometer que não houve cobrança) e indisponível
     (503 só no bloco).
   - Depois de confirmado, não há botão de cancelar, e uma linha explica por
-    quê.
+    quê. A exceção é o pagamento recusado, em que nada foi cobrado.
 - **Meus pedidos:** código, data, itens resumidos, status e total; a linha
   inteira abre o pedido. O pagamento não aparece aqui, porque custaria uma
   chamada por pedido. Sem pedidos, a tela convida a ver o catálogo.
