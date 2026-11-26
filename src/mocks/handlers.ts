@@ -175,7 +175,24 @@ export const paymentHandlers: RequestHandler[] = [
   }),
 ]
 
+const USER_FIELDS = ['name', 'email', 'password'] as const
+
+export const userHandlers: RequestHandler[] = [
+  http.get(`${API}/users/:id`, () => HttpResponse.json(db.user)),
+  http.put(`${API}/users/:id/:field`, async ({ params, request }) => {
+    const field = USER_FIELDS.find((item) => item === params.field)
+    if (!field) return errorBody(404, `Could not find: ${params.id}`)
+    const body = (await request.json()) as Record<string, string>
+    if (field === 'email' && body.email === 'repetido@exemplo.com') {
+      return errorBody(409, `Email ${body.email} is already registered`)
+    }
+    if (field !== 'password') db.user = { ...db.user, [field]: body[field] ?? '' }
+    return HttpResponse.json(db.user)
+  }),
+]
+
 export const handlers: RequestHandler[] = [
+  ...userHandlers,
   ...paymentHandlers,
   ...authHandlers,
   ...catalogHandlers,

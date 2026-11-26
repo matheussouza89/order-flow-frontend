@@ -83,7 +83,7 @@ describe('sessão no topo', () => {
   it('Sair leva ao catálogo e confirma', async () => {
     const user = userEvent.setup()
     const { router } = await renderRoute('/conta', { session: customer })
-    await user.click(screen.getByRole('button', { name: 'Sair' }))
+    await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Sair' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(await screen.findByText('Você saiu da conta')).toBeInTheDocument()
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Entrar' })).toBeVisible()

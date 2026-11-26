@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PageHeader } from '@/shared/ui/PageHeader'
+import { AccountPage } from '@/features/account'
+import { requireCustomer } from '@/features/auth'
 
 export const Route = createFileRoute('/(loja)/conta')({
-  component: () => <PageHeader title="Conta" />,
+  beforeLoad: ({ location }) => requireCustomer(location.href),
+  component: AccountPage,
 })

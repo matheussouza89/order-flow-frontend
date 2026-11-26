@@ -3,21 +3,34 @@ import type {
   OrderResponse,
   OrderStatus,
   PaymentResponse,
+  UserResponse,
 } from '@/shared/api/types'
 import { products } from './data/products'
 
 type CartLine = { productId: string; quantity: number }
 
+function defaultUser(): UserResponse {
+  return {
+    id: 'cliente-1',
+    name: 'Ana Souza',
+    email: 'ana@exemplo.com',
+    createdAt: '2026-11-01T12:00:00Z',
+    updatedAt: '2026-11-01T12:00:00Z',
+  }
+}
+
 export const db = {
   cart: [] as CartLine[],
   orders: [] as OrderResponse[],
   payments: [] as PaymentResponse[],
+  user: defaultUser(),
 }
 
 export function resetDb() {
   db.cart = []
   db.orders = []
   db.payments = []
+  db.user = defaultUser()
 }
 
 function cents(value: number) {
