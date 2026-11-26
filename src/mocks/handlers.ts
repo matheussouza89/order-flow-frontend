@@ -150,11 +150,33 @@ export const orderHandlers: RequestHandler[] = [
     const order = db.orders.find((item) => item.id === params.id)
     if (!transition || !order) return errorBody(404, `Could not find: ${params.id}`)
     if (!transition.from.includes(order.status)) return errorBody(409, transition.message)
-    return HttpResponse.json(updateOrderStatus(order.id, transition.to))
+    const updated = updateOrderStatus(order.id, transition.to)
+    if (params.action === 'confirm') {
+      const now = new Date().toISOString()
+      db.payments.push({
+        id: `pagamento-${order.id}`,
+        orderId: order.id,
+        amount: order.total,
+        status: 'APPROVED',
+        gatewayReference: 'ch_mock',
+        reason: null,
+        createdAt: now,
+        updatedAt: now,
+      })
+    }
+    return HttpResponse.json(updated)
+  }),
+]
+
+export const paymentHandlers: RequestHandler[] = [
+  http.get(`${API}/payments/orders/:id`, ({ params }) => {
+    const payment = db.payments.find((item) => item.orderId === params.id)
+    return payment ? HttpResponse.json(payment) : errorBody(404, `Could not find: ${params.id}`)
   }),
 ]
 
 export const handlers: RequestHandler[] = [
+  ...paymentHandlers,
   ...authHandlers,
   ...catalogHandlers,
   ...cartHandlers,
