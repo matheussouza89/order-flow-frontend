@@ -51,7 +51,7 @@ describe('Adicionar ao carrinho', () => {
     const user = userEvent.setup()
     await renderRoute('/', { session: customer })
     await user.click(
-      await screen.findByRole('button', { name: `Adicionar ${mouse.name} ao carrinho` }),
+      await screen.findByRole('button', { name: `Adicionar ao carrinho: ${mouse.name}` }),
     )
     expect(await screen.findByText(`${mouse.name} adicionado ao carrinho`)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ver carrinho' })).toBeInTheDocument()

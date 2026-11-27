@@ -46,7 +46,7 @@ export function AddToCartButton({ product, quantity = 1, variant }: AddToCartBut
       variant={variant === 'detail' ? 'primary' : 'secondary'}
       block={variant === 'card'}
       pending={add.isPending}
-      aria-label={variant === 'card' ? `Adicionar ${product.name} ao carrinho` : undefined}
+      aria-label={variant === 'card' ? `Adicionar ao carrinho: ${product.name}` : undefined}
       onClick={handleClick}
     >
       Adicionar ao carrinho
