@@ -17,7 +17,8 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "e2e": "playwright test",
-    "e2e:mocks": "playwright test -c playwright.mocks.config.ts"
+    "e2e:mocks": "playwright test -c playwright.mocks.config.ts",
+    "lhci": "lhci autorun"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",
@@ -42,6 +43,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.1",
     "@storybook/react-vite": "^10.6.8",
     "@tailwindcss/vite": "^4.3.5",

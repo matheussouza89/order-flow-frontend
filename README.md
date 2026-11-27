@@ -8,9 +8,49 @@ Projeto de portfólio. Como no backend, cada decisão fica registrada abaixo com
 o porquê. Tudo o que o front precisa saber da API está em
 [`docs/backend-reference.md`](docs/backend-reference.md), citada aqui como §N.
 
-**Estado:** planejamento. Stack, design system, identidade visual, estrutura,
-decisões de produto, telas, estados de tela, modo escuro e celular definidos;
-CI e deploy em aberto.
+**Estado:** a loja (spec 001) está implementada e testada; as jornadas contra o
+backend e o Lighthouse esperam o Compose no ar. Backoffice (spec 002) e deploy
+em aberto. Plano e tarefas em [`specs/001-loja`](specs/001-loja).
+
+## Como rodar
+
+Pré-requisitos: Node 22 ou mais novo, com o corepack (vem com o Node), e o
+backend pelo Compose completo, com o gateway em `http://localhost:8080`.
+
+```powershell
+corepack pnpm install
+```
+```powershell
+corepack pnpm dev
+```
+
+A loja abre em `http://localhost:5173`. Copie `.env.example` para `.env` para
+mudar a URL da API. Para trabalhar sem o backend, com os mocks do MSW no
+navegador:
+
+```powershell
+$env:VITE_MOCKS='true'; corepack pnpm dev
+```
+
+Scripts:
+
+| Script | O que faz |
+|---|---|
+| `dev`, `build`, `preview` | servidor de desenvolvimento, build e prévia do build |
+| `test` | testes unitários e de componente (Vitest) |
+| `lint`, `format`, `typecheck` | ESLint com a fronteira entre features, Prettier e TypeScript |
+| `storybook`, `build-storybook` | vitrine do design system e dos estados das telas |
+| `e2e` | jornadas no Playwright contra o backend local |
+| `e2e:mocks` | acessibilidade (axe, WCAG 2.2 AA) e largura de 360px contra os mocks |
+| `lhci` | Lighthouse no catálogo: LCP até 2,5 s e CLS abaixo de 0,1 em celular com 4G simulado |
+
+- O teste de falha de serviço (`e2e/degradacao.spec.ts`, marcado `@infra`) para
+  e sobe containers do backend: rode com `BACKEND_DIR` apontando para a pasta
+  dele e `--grep @infra`.
+- O CI (`.github/workflows/ci.yml`) roda lint, formatação, tipos, testes, build
+  e Storybook. O Playwright fica fora porque precisa do Compose do backend.
+- Sem `navigator.locks` (navegadores antigos), a renovação de sessão fica
+  coordenada só dentro da aba; abas diferentes podem renovar juntas.
 
 ## Stack
 
@@ -228,8 +268,9 @@ Botões:
 - Um único botão cheio por tela, na ação principal (Finalizar compra).
 - O resto é de contorno. A ação destrutiva usa o mesmo contorno, em vermelho.
 - Rótulo com verbo e objeto: "Adicionar ao carrinho", "Marcar enviado",
-  "Copiar número". Botões repetidos numa lista levam o item no nome acessível
-  ("Adicionar Mouse sem fio ao carrinho").
+  "Copiar número". Botões repetidos numa lista levam o item no nome acessível,
+  depois do texto visível ("Adicionar ao carrinho: Mouse sem fio"): a WCAG 2.5.3
+  pede que o nome contenha o rótulo que aparece.
 - Quantidade, ordenação e paginação são controles de verdade: o − fica
   desativado na quantidade 1, a ordenação tem rótulo visível e só oferece
   campos aceitos pela API (§3.6), e "Anterior" fica desativado na primeira
@@ -775,4 +816,10 @@ Backoffice:
 
 ## Em aberto
 
-- CI e deploy.
+- Conferir o CORS nos erros do próprio gateway (spec 001, T002): precisa do
+  Compose no ar e de parar o container `catalog` por um momento.
+- Rodar `e2e`, `e2e:mocks` com o backend e `lhci` na máquina local: as jornadas
+  de compra, sessão em duas abas e falha de serviço foram escritas, mas ainda
+  não rodaram contra o backend.
+- Backoffice (spec 002).
+- Deploy.
