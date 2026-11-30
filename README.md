@@ -1,73 +1,191 @@
 # OrderFlow — frontend
 
-SPA do OrderFlow: a loja (vitrine, carrinho, pedidos, conta) e o backoffice
-(catálogo, pedidos, vendas, notificações). Consome a API do backend
-(repositório `orderFlow`) pelo gateway em `http://localhost:8080`.
+[![CI](https://github.com/matheussouza89/order-flow-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/matheussouza89/order-flow-frontend/actions/workflows/ci.yml)
 
-Projeto de portfólio. Como no backend, cada decisão fica registrada abaixo com
-o porquê. Tudo o que o front precisa saber da API está em
-[`docs/backend-reference.md`](docs/backend-reference.md), citada aqui como §N.
+SPA do OrderFlow, construída em React 19 e TypeScript, que consome a API do
+[backend](https://github.com/matheussouza89/order-flow-backend) pela entrada
+única dele, o gateway na porta 8080.
 
-**Estado:** a loja (spec 001) está implementada e testada; as jornadas contra o
-backend e o Lighthouse esperam o Compose no ar. Backoffice (spec 002) e deploy
-em aberto. Plano e tarefas em [`specs/001-loja`](specs/001-loja).
+O projeto é um estudo de frontend feito com o mesmo método do backend: cada
+decisão de desenho está documentada abaixo, com o motivo por trás dela. Tudo o
+que o front precisa saber da API está em
+[docs/backend-reference.md](docs/backend-reference.md), citada aqui como §N.
 
-## Como rodar
+A loja está completa, como especificado em
+[specs/001-loja](specs/001-loja/spec.md): **catálogo**, **carrinho**, compra em
+dois passos (finalizar e confirmar), **pedido** com o pagamento acompanhado ao
+vivo, histórico de pedidos e **conta**, com modo escuro, layout de celular e
+acessibilidade conferida pelo axe. O backoffice, para quem administra a loja, é
+o próximo passo (ver [Roadmap](#roadmap)).
 
-Pré-requisitos: Node 22 ou mais novo, com o corepack (vem com o Node), e o
-backend pelo Compose completo, com o gateway em `http://localhost:8080`.
-
-```powershell
-corepack pnpm install
-```
-```powershell
-corepack pnpm dev
-```
-
-A loja abre em `http://localhost:5173`. Copie `.env.example` para `.env` para
-mudar a URL da API. Para trabalhar sem o backend, com os mocks do MSW no
-navegador:
-
-```powershell
-$env:VITE_MOCKS='true'; corepack pnpm dev
-```
-
-Scripts:
-
-| Script | O que faz |
-|---|---|
-| `dev`, `build`, `preview` | servidor de desenvolvimento, build e prévia do build |
-| `test` | testes unitários e de componente (Vitest) |
-| `lint`, `format`, `typecheck` | ESLint com a fronteira entre features, Prettier e TypeScript |
-| `storybook`, `build-storybook` | vitrine do design system e dos estados das telas |
-| `e2e` | jornadas no Playwright contra o backend local |
-| `e2e:mocks` | acessibilidade (axe, WCAG 2.2 AA) e largura de 360px contra os mocks |
-| `lhci` | Lighthouse no catálogo: LCP até 2,5 s e CLS abaixo de 0,1 em celular com 4G simulado |
-
-- O teste de falha de serviço (`e2e/degradacao.spec.ts`, marcado `@infra`) para
-  e sobe containers do backend: rode com `BACKEND_DIR` apontando para a pasta
-  dele e `--grep @infra`.
-- O CI (`.github/workflows/ci.yml`) roda lint, formatação, tipos, testes, build
-  e Storybook. O Playwright fica fora porque precisa do Compose do backend.
-- Sem `navigator.locks` (navegadores antigos), a renovação de sessão fica
-  coordenada só dentro da aba; abas diferentes podem renovar juntas.
+---
 
 ## Stack
 
-| Camada | Escolha |
+| Camada | Tecnologia |
 |---|---|
-| Framework | React + TypeScript, build com Vite (SPA) |
-| Rotas | TanStack Router, rotas por arquivo |
-| Dados da API | TanStack Query |
-| HTTP | axios |
-| Formulários e validação | React Hook Form + Zod |
-| Componentes | shadcn/ui (Radix) + Tailwind |
-| Tabela, datas, gráficos, avisos | TanStack Table, react-day-picker, Recharts, Sonner |
-| Documentação dos componentes | Storybook |
-| Mocks | MSW |
-| Testes | Vitest, Testing Library, Playwright |
-| Lint e formatação | ESLint + Prettier |
-| Pacotes | pnpm |
+| Linguagem | TypeScript 6.0 |
+| Interface | React 19.3 |
+| Build | Vite 8.3, como SPA estática |
+| Rotas | TanStack Router 1.170, rotas por arquivo e tipadas |
+| Dados da API | TanStack Query 5.108 |
+| HTTP | axios 1.21 |
+| Formulários e validação | React Hook Form 7.92 + Zod 4.6 |
+| Componentes | Radix UI no molde do shadcn/ui, com class-variance-authority |
+| Estilo | Tailwind CSS 4.3, com os tokens claro e escuro em CSS |
+| Ícones, avisos e fontes | lucide-react, Sonner 2.0, IBM Plex pelo Fontsource |
+| Documentação dos componentes | Storybook 10.6 |
+| Mocks | MSW 3.0, no navegador, nos testes e no Storybook |
+| Testes | Vitest 5.1 com jsdom, Testing Library, Playwright 1.65, axe-core, Lighthouse CI 0.16 |
+| Lint e formatação | ESLint 9 (typescript-eslint, react-hooks, jsx-a11y, boundaries) + Prettier 3 |
+| Pacotes | pnpm 12, pelo corepack |
+
+O backoffice vai trazer TanStack Table, react-day-picker e Recharts, já
+escolhidos para as tabelas, os períodos e o gráfico de vendas.
+
+---
+
+## Arquitetura
+
+A SPA roda inteira no navegador e fala só com o gateway do backend, na porta
+8080. O build é estático: em produção não existe servidor do frontend.
+
+```
+navegador
+└── SPA
+    ├── rotas ──── TanStack Router: rotas por arquivo, URL validada por Zod
+    ├── cache ──── TanStack Query: dados do usuário zerados na troca de conta
+    └── cliente ── axios: token no cabeçalho e renovação única entre abas
+          │
+          ├──► gateway :8080 ──► identity, catalog, cart, orders, payment
+          └──► MSW no lugar do gateway, em dev:mocks, nos testes e no Storybook
+```
+
+```
+src/
+├── main.tsx       restaura a sessão antes do primeiro render; liga o MSW
+├── app/           shell, barra do topo, router, query client, erro e 404
+├── routes/        rotas por arquivo, finas: validam a URL e chamam a feature
+│   └── (loja)/    catálogo, produto, entrar, criar conta, carrinho, pedidos, conta
+├── features/      cada uma com api, componentes, hooks e um index.ts
+│   ├── auth/      sessão, renovação entre abas, guarda de rota
+│   ├── catalog/
+│   ├── cart/      carrinho e finalização
+│   ├── orders/    revisão, pedido e lista
+│   ├── payments/  bloco de pagamento e consulta periódica
+│   └── account/
+├── shared/
+│   ├── api/       cliente axios, falhas da API, estado da conexão
+│   ├── ui/        componentes do design system
+│   ├── lib/       dinheiro em BRL, datas no fuso de São Paulo, ids, storage
+│   └── theme/     claro, escuro e sistema
+├── mocks/         handlers e banco em memória do MSW
+└── test/          setup e helpers de render
+e2e/               jornadas do Playwright
+```
+
+As fronteiras são verificadas pelo ESLint, com o eslint-plugin-boundaries:
+
+- uma feature só importa outra pelo `index.ts` dela, e `app` e `routes`
+  também só entram por ele;
+- `shared` não importa de `features`, `app` nem `routes`;
+- nenhuma feature importa de `app`, `routes`, `mocks` ou `test`.
+
+O porquê da organização está em
+[Organização por feature](#organização-por-feature-como-no-backend).
+
+---
+
+## Como rodar
+
+**Pré-requisitos:** Node 22 ou mais novo, com o corepack (vem com o Node), e o
+backend no ar pelo Compose, com o gateway em `http://localhost:8080` (ver o
+[Como rodar do backend](https://github.com/matheussouza89/order-flow-backend#como-rodar)).
+
+```bash
+corepack pnpm install
+corepack pnpm dev
+```
+
+A loja abre em `http://localhost:5173`. A porta é fixa porque é a origem que o
+CORS do gateway aceita. Para mudar a URL da API, copie `.env.example` para
+`.env`.
+
+Sem o backend, com os mocks do MSW no lugar da API:
+
+```bash
+corepack pnpm dev:mocks
+```
+
+Nos mocks, qualquer e-mail e senha entram como cliente, e `admin@exemplo.com`
+entra como administrador.
+
+| Script | O que faz |
+|---|---|
+| `dev`, `dev:mocks` | servidor de desenvolvimento, com o backend ou com os mocks |
+| `build`, `preview` | build de produção e prévia dele |
+| `test`, `test:watch` | testes unitários e de componente (Vitest) |
+| `lint`, `format`, `typecheck` | ESLint com as fronteiras entre pastas, Prettier e TypeScript |
+| `storybook`, `build-storybook` | vitrine do design system e dos estados das telas |
+| `e2e`, `e2e:mocks`, `e2e:infra` | testes no Playwright (ver [Como testar](#como-testar)) |
+| `lhci` | Lighthouse no catálogo |
+
+Sem `navigator.locks` (navegadores antigos), a renovação de sessão fica
+coordenada só dentro da aba; abas diferentes podem renovar juntas.
+
+---
+
+## Como testar
+
+```bash
+corepack pnpm test
+```
+
+Roda os **275 testes unitários e de componente** em cerca de 30 segundos, sem
+backend: as chamadas à API caem nos handlers do MSW. Cobrem as regras de
+dinheiro, datas e sessão, cada tela nos seus estados (carregando, vazio, erro,
+sem conexão) e as falhas que o Compose não reproduz, como pagamento recusado,
+504 do gateway e item que saiu do catálogo durante a finalização.
+
+```bash
+corepack pnpm e2e:mocks
+```
+
+Roda a **acessibilidade** (axe nas regras WCAG 2.2 AA, sem violação séria nem
+crítica, nos temas claro e escuro) e o **layout** (nenhuma tela rola na
+horizontal a 360px), contra os mocks, no desktop (1280×800) e no celular
+(360×740).
+
+```bash
+corepack pnpm e2e
+```
+
+Roda as **jornadas ponta a ponta** contra o Compose do backend, no desktop e no
+celular: a compra completa até o pagamento aprovado, a mesma compra só com
+teclado, e duas abas atravessando várias renovações de sessão sem cair, com a
+saída numa encerrando a outra.
+
+```bash
+BACKEND_DIR=../orderFlow corepack pnpm e2e:infra
+```
+
+Para e sobe containers do backend para provar que um serviço fora não derruba o
+resto: sem o catálogo, Meus pedidos e o pedido abrem; sem pagamentos, só o
+bloco de pagamento diz "Indisponível agora". `BACKEND_DIR` é a pasta do
+backend; no PowerShell, `$env:BACKEND_DIR='../orderFlow'; corepack pnpm e2e:infra`.
+
+```bash
+corepack pnpm lhci
+```
+
+Mede o catálogo no Lighthouse, em celular com 4G simulado: LCP até 2,5 s e CLS
+abaixo de 0,1.
+
+O CI ([ci.yml](.github/workflows/ci.yml)) roda lint, formatação, tipos, testes,
+build e Storybook a cada push e pull request. O Playwright e o Lighthouse ficam
+fora, porque precisam do Compose do backend.
+
+---
 
 ## Decisões
 
@@ -170,9 +288,10 @@ O servidor devolve um erro por vez, em inglês (§3.4). O cliente valida tudo
 antes e mostra todos os erros juntos, em português.
 
 Os schemas Zod espelham as regras da §8 (regex de e-mail, senha de 8
-caracteres a 72 bytes, preço com até 2 casas). Os mesmos schemas validam as
-respostas da API nas bordas, porque o OpenAPI não marca `required` nem
-`nullable` (§3.10). Os tipos vêm da §5.9, escritos à mão, não de codegen.
+caracteres a 72 bytes, preço com até 2 casas). Os tipos das respostas vêm da
+§5.9, escritos à mão, não de codegen, porque o OpenAPI não marca `required` nem
+`nullable` (§3.10). As respostas ainda não passam por schema: o código confia
+nesses tipos. Validar nas bordas está no [Roadmap](#roadmap).
 
 Erros do servidor são traduzidos pela combinação de `status` e chave de
 `errors`, nunca pela `message`.
@@ -476,30 +595,12 @@ pagamento, 503 de serviço fora, 504 do gateway, item fantasma no checkout.
 
 ### Organização por feature, como no backend
 
-```
-src/
-├── app/            providers, router, query client
-├── routes/         rotas por arquivo, finas
-│   ├── (loja)/     vitrine, carrinho, pedidos, conta
-│   └── admin/      carregadas sob demanda, só para ADMIN
-├── features/
-│   ├── auth/       sessão, refresh, guarda de papel
-│   ├── catalog/
-│   ├── cart/
-│   ├── orders/
-│   ├── payments/
-│   ├── account/
-│   ├── sales/            backoffice
-│   └── notifications/    backoffice
-├── shared/
-│   ├── api/        instância do axios, interceptors, ErrorResponse
-│   ├── ui/         componentes shadcn e tokens
-│   └── lib/        dinheiro em BRL, datas no fuso de São Paulo, UUID
-└── mocks/          handlers do MSW
-```
+A árvore está em [Arquitetura](#arquitetura). O backoffice vai acrescentar
+`routes/admin/`, carregada sob demanda e só para ADMIN, e as features `sales/`
+e `notifications/`.
 
-Cada feature tem `api.ts`, `schemas.ts`, `components/`, `hooks/` e um
-`index.ts`, que é a única porta de entrada. Uma regra de ESLint proíbe importar
+Cada feature tem `api.ts`, `components/`, `hooks/` e um `index.ts`, que é a
+única porta de entrada. Uma regra de ESLint proíbe importar
 o interior de outra feature: é o equivalente ao package-private do backend, com
 o lint no lugar do compilador.
 
@@ -749,13 +850,15 @@ TanStack Query e TanStack Router.
 O `node_modules` estrito impede usar uma dependência que não está no
 `package.json`. Também é mais rápido e economiza disco.
 
+---
+
 ## Telas
 
-Desenhadas em mockups (fora do repositório) com a identidade e as decisões
-acima. Em todas, o pedido aparece pelo código curto (os 8 primeiros caracteres
-do UUID), e onde o número inteiro importa há "Copiar número".
+Desenhadas primeiro em mockups (fora do repositório), com a identidade e as
+decisões acima. Em todas, o pedido aparece pelo código curto (os 8 primeiros
+caracteres do UUID), e onde o número inteiro importa há "Copiar número".
 
-Loja:
+Loja, implementada:
 
 - **Catálogo:** grade de cards, ordenação com rótulo e paginação. Sem busca,
   porque a API não tem.
@@ -787,7 +890,7 @@ Loja:
   botão. Os textos avisam que o e-mail troca na hora e que trocar a senha não
   desconecta outros aparelhos (§9.2, item 14).
 
-Backoffice:
+Backoffice, desenhado e ainda não implementado (spec 002):
 
 - **Pedidos:** status, pagamento e total. "Marcar enviado" só fica ativo com o
   pagamento aprovado; "Marcar entregue" aparece nos enviados.
@@ -814,12 +917,40 @@ Backoffice:
     porque não existe reenvio.
   - "Importar contatos" vem com a explicação de quando usar.
 
-## Em aberto
+---
 
-- Conferir o CORS nos erros do próprio gateway (spec 001, T002): precisa do
-  Compose no ar e de parar o container `catalog` por um momento.
-- Rodar `e2e`, `e2e:mocks` com o backend e `lhci` na máquina local: as jornadas
-  de compra, sessão em duas abas e falha de serviço foram escritas, mas ainda
-  não rodaram contra o backend.
-- Backoffice (spec 002).
-- Deploy.
+## Roadmap
+
+**Concluído**
+
+- [x] Design system: ficha técnica, paleta Prancheta, IBM Plex e tokens em CSS
+- [x] Modo escuro "cianotipia", que segue o sistema e tem botão
+- [x] Sessão com access em memória e refresh único entre abas, por Web Locks
+- [x] Catálogo com ordenação e página na URL, e detalhe do produto
+- [x] Criar conta, entrar e sair, voltando ao que o visitante fazia
+- [x] Carrinho com aviso de item fora do catálogo e trava durante a finalização
+- [x] Compra em dois passos, com aviso de preço alterado na revisão
+- [x] Pedido com etapas, pagamento acompanhado ao vivo e cancelamento quando cabe
+- [x] Meus pedidos e Conta
+- [x] Estados de tela: carregamento com atraso, erro no bloco que falhou, sem
+  conexão, 404 e sessão encerrada
+- [x] Layout de celular, conferido a 360px
+- [x] Acessibilidade conferida pelo axe nos dois temas
+- [x] Storybook com o design system e os estados das telas
+- [x] Mocks do MSW no navegador, nos testes e no Storybook
+- [x] 275 testes unitários e de componente, e jornadas ponta a ponta no Playwright
+- [x] Pipeline de CI com lint, formatação, tipos, testes, build e Storybook a
+  cada push
+
+**Próximos passos**
+
+- [ ] Rodar as jornadas contra o Compose do backend (spec 001, T040 a T042)
+- [ ] Conferir o CORS nos erros do próprio gateway (T002), parando o container
+  `catalog` por um momento
+- [ ] Medir no Lighthouse (T044), servindo a prévia numa origem que o CORS
+  aceite: hoje ela sobe na 4173, que o gateway recusa
+- [ ] Ajustes menores da revisão final da loja, listados no fim de
+  [tasks.md](specs/001-loja/tasks.md#depois-da-revisão-final)
+- [ ] Validar as respostas da API com schema nas bordas
+- [ ] Backoffice (spec 002): pedidos, produtos, vendas e notificações
+- [ ] Deploy
