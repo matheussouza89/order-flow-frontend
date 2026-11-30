@@ -1,8 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
+import { RouteError } from '@/app/RouteError'
 import { requireCustomer } from '@/features/auth'
 import { OrderPage, orderQuery } from '@/features/orders'
 import { toApiFailure } from '@/shared/api/failure'
-import { ErrorBlock } from '@/shared/ui/ErrorBlock'
 
 export const Route = createFileRoute('/(loja)/pedidos/$orderId')({
   beforeLoad: ({ location }) => requireCustomer(location.href),
@@ -17,12 +17,10 @@ export const Route = createFileRoute('/(loja)/pedidos/$orderId')({
       throw error
     }
   },
-  errorComponent: ({ reset }) => (
-    <ErrorBlock
-      prominent
+  errorComponent: () => (
+    <RouteError
       title="Não deu para carregar o pedido"
       text="O serviço de pedidos não respondeu. Seus pedidos continuam guardados."
-      onRetry={reset}
     />
   ),
   component: OrderRoute,

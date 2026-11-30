@@ -4,6 +4,7 @@ import { Toaster } from '@/shared/ui/Toaster'
 import { ConnectionBanner } from './ConnectionBanner'
 import { SessionEndedRedirect } from './SessionEndedRedirect'
 import { TopBar } from './TopBar'
+import { UserScopedCacheReset } from './UserScopedCacheReset'
 
 export function AppShell() {
   return (
@@ -21,6 +22,7 @@ export function AppShell() {
       </main>
       <Toaster />
       <SessionEndedRedirect />
+      <UserScopedCacheReset />
       <ResumeAddIntent />
     </div>
   )

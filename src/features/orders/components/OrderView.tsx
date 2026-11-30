@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { PaymentBlock, usePayment } from '@/features/payments'
 import type { OrderResponse } from '@/shared/api/types'
 import { formatDateTime } from '@/shared/lib/dates'
@@ -9,12 +10,22 @@ import { PageHeader } from '@/shared/ui/PageHeader'
 import { orderStatusView } from '@/shared/ui/status'
 import { StatusMarker } from '@/shared/ui/StatusMarker'
 import { showSuccess } from '@/shared/ui/Toaster'
-import { useOrderTransition } from '../hooks/useOrderTransition'
+import { useOrderTransition, type TransitionOutcome } from '../hooks/useOrderTransition'
 import { canCustomerCancel } from '../rules'
 import { OrderItems } from './OrderItems'
 import { OrderSteps } from './OrderSteps'
 
 type OrderViewProps = { order: OrderResponse; notice: string | null }
+
+const CANCEL_NOTES: Partial<
+  Record<TransitionOutcome, { tone: 'warning' | 'danger'; text: string }>
+> = {
+  'already-confirmed': {
+    tone: 'warning',
+    text: 'O cancelamento não chegou. Conferimos: o pedido continua confirmado. Você pode cancelar de novo.',
+  },
+  failed: { tone: 'danger', text: 'Não deu para cancelar agora. Tente de novo em instantes.' },
+}
 
 function CopyOrderNumber({ id }: { id: string }) {
   async function copy() {
@@ -37,6 +48,13 @@ export function OrderView({ order, notice }: OrderViewProps) {
   const payment = usePayment(order)
   const cancel = useOrderTransition(order.id, 'cancel')
   const cancellable = canCustomerCancel(order, payment.payment)
+  const cancelNote = cancel.outcome ? CANCEL_NOTES[cancel.outcome] : undefined
+
+  useEffect(() => {
+    if (cancel.outcome === 'done' || cancel.outcome === 'already-cancelled') {
+      showSuccess('Pedido cancelado')
+    }
+  }, [cancel.outcome])
 
   const paymentBlock = (
     <PaymentBlock
@@ -72,6 +90,7 @@ export function OrderView({ order, notice }: OrderViewProps) {
       />
       <div className="grid gap-4">
         {notice && <Note tone="info">{notice}</Note>}
+        {cancelNote && <Note tone={cancelNote.tone}>{cancelNote.text}</Note>}
         {order.status === 'CANCELLED' ? (
           <div className="rounded-box border border-line bg-surface p-4">
             <StatusMarker {...orderStatusView('CANCELLED')} />

@@ -1,4 +1,5 @@
 export { CART_KEY, type Cart } from './api'
+export { resetCheckoutState, useCheckoutLocked } from './checkoutState'
 export { AddToCartButton } from './components/AddToCartButton'
 export { CartPage } from './components/CartPage'
 export { ResumeAddIntent } from './components/ResumeAddIntent'

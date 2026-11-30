@@ -94,7 +94,10 @@ export function refreshSession(): Promise<RefreshOutcome> {
 window.addEventListener('storage', (event) => {
   const cleared = event.key === null
   const refreshRemoved = event.key === STORAGE_KEYS.refresh && event.newValue === null
-  if (cleared || refreshRemoved) clearLocal()
+  if (!cleared && !refreshRemoved) return
+  const hadSession = current !== null
+  clearLocal()
+  if (hadSession) announceSessionEnded()
 })
 
 export async function initSession(): Promise<void> {

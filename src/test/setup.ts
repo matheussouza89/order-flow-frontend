@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
+import { resetCheckoutState } from '@/features/cart/checkoutState'
 import { resetDb } from '@/mocks/db'
 import { server } from '@/mocks/server'
 
@@ -26,6 +27,7 @@ afterEach(() => {
   cleanup()
   server.resetHandlers()
   resetDb()
+  resetCheckoutState()
   localStorage.clear()
   sessionStorage.clear()
 })

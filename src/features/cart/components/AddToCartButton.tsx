@@ -4,6 +4,7 @@ import type { ProductResponse } from '@/shared/api/types'
 import { Button } from '@/shared/ui/Button'
 import { showSuccess } from '@/shared/ui/Toaster'
 import { rememberAddIntent } from '../addIntent'
+import { useCheckoutLocked } from '../checkoutState'
 import { useAddToCart } from '../hooks'
 
 type AddToCartButtonProps = {
@@ -17,6 +18,7 @@ export function AddToCartButton({ product, quantity = 1, variant }: AddToCartBut
   const navigate = useNavigate()
   const href = useRouterState({ select: (state) => state.location.href })
   const add = useAddToCart()
+  const locked = useCheckoutLocked()
 
   if (session?.role === 'ADMIN') return null
 
@@ -46,6 +48,7 @@ export function AddToCartButton({ product, quantity = 1, variant }: AddToCartBut
       variant={variant === 'detail' ? 'primary' : 'secondary'}
       block={variant === 'card'}
       pending={add.isPending}
+      disabled={locked}
       aria-label={variant === 'card' ? `Adicionar ao carrinho: ${product.name}` : undefined}
       onClick={handleClick}
     >

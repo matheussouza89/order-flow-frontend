@@ -1,8 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
+import { RouteError } from '@/app/RouteError'
 import { AddToCartButton } from '@/features/cart'
 import { productQuery, ProductDetailPage } from '@/features/catalog'
 import { toApiFailure } from '@/shared/api/failure'
-import { ErrorBlock } from '@/shared/ui/ErrorBlock'
 
 export const Route = createFileRoute('/(loja)/produtos/$productId')({
   loader: async ({ context, params }) => {
@@ -16,12 +16,10 @@ export const Route = createFileRoute('/(loja)/produtos/$productId')({
       throw error
     }
   },
-  errorComponent: ({ reset }) => (
-    <ErrorBlock
-      prominent
+  errorComponent: () => (
+    <RouteError
       title="Não deu para carregar o produto"
       text="O catálogo não respondeu. Tente de novo em instantes."
-      onRetry={reset}
     />
   ),
   component: ProductRoute,
