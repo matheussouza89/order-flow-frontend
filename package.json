@@ -6,6 +6,7 @@
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev": "vite",
+    "dev:mocks": "vite --mode mocks",
     "build": "vite build && tsc -b",
     "preview": "vite preview",
     "lint": "eslint .",
@@ -18,6 +19,7 @@
     "build-storybook": "storybook build",
     "e2e": "playwright test",
     "e2e:mocks": "playwright test -c playwright.mocks.config.ts",
+    "e2e:infra": "playwright test -c playwright.infra.config.ts",
     "lhci": "lhci autorun"
   },
   "dependencies": {
