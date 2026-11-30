@@ -1,0 +1,57 @@
+import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
+import { describe, expect, it } from 'vitest'
+import { isTransient, toApiFailure, type ApiFailure } from './failure'
+
+function httpError(status: number, data: unknown) {
+  const config = { headers: new AxiosHeaders() }
+  const response = { status, data, statusText: '', headers: {}, config } as AxiosResponse
+  return new AxiosError('falhou', 'ERR_BAD_RESPONSE', config, null, response)
+}
+
+describe('toApiFailure', () => {
+  it('lê o ErrorResponse de uma resposta HTTP', () => {
+    const body = { status: 503, message: 'Service unavailable: catalog', errors: {} }
+    expect(toApiFailure(httpError(503, body))).toEqual({
+      kind: 'http',
+      status: 503,
+      message: 'Service unavailable: catalog',
+      errors: {},
+    })
+  })
+
+  it('aceita corpo que não é ErrorResponse', () => {
+    expect(toApiFailure(httpError(403, 'Invalid CORS request'))).toEqual({
+      kind: 'http',
+      status: 403,
+      message: '',
+      errors: {},
+    })
+  })
+
+  it('reconhece erro de rede', () => {
+    expect(toApiFailure(new AxiosError('Network Error', 'ERR_NETWORK'))).toEqual({
+      kind: 'network',
+    })
+  })
+
+  it('reconhece tempo esgotado', () => {
+    expect(toApiFailure(new AxiosError('timeout', 'ECONNABORTED'))).toEqual({ kind: 'timeout' })
+  })
+})
+
+describe('isTransient', () => {
+  const http = (status: number): ApiFailure => ({ kind: 'http', status, message: '', errors: {} })
+
+  it.each([
+    [{ kind: 'network' } as ApiFailure, true],
+    [{ kind: 'timeout' } as ApiFailure, true],
+    [http(503), true],
+    [http(504), true],
+    [http(400), false],
+    [http(401), false],
+    [http(404), false],
+    [http(409), false],
+  ])('%o → %s', (failure, expected) => {
+    expect(isTransient(failure)).toBe(expected)
+  })
+})

@@ -8,9 +8,49 @@ Projeto de portfólio. Como no backend, cada decisão fica registrada abaixo com
 o porquê. Tudo o que o front precisa saber da API está em
 [`docs/backend-reference.md`](docs/backend-reference.md), citada aqui como §N.
 
-**Estado:** planejamento. Stack, design system, identidade visual, estrutura,
-decisões de produto, telas, estados de tela, modo escuro e celular definidos;
-CI e deploy em aberto.
+**Estado:** a loja (spec 001) está implementada e testada; as jornadas contra o
+backend e o Lighthouse esperam o Compose no ar. Backoffice (spec 002) e deploy
+em aberto. Plano e tarefas em [`specs/001-loja`](specs/001-loja).
+
+## Como rodar
+
+Pré-requisitos: Node 22 ou mais novo, com o corepack (vem com o Node), e o
+backend pelo Compose completo, com o gateway em `http://localhost:8080`.
+
+```powershell
+corepack pnpm install
+```
+```powershell
+corepack pnpm dev
+```
+
+A loja abre em `http://localhost:5173`. Copie `.env.example` para `.env` para
+mudar a URL da API. Para trabalhar sem o backend, com os mocks do MSW no
+navegador:
+
+```powershell
+$env:VITE_MOCKS='true'; corepack pnpm dev
+```
+
+Scripts:
+
+| Script | O que faz |
+|---|---|
+| `dev`, `build`, `preview` | servidor de desenvolvimento, build e prévia do build |
+| `test` | testes unitários e de componente (Vitest) |
+| `lint`, `format`, `typecheck` | ESLint com a fronteira entre features, Prettier e TypeScript |
+| `storybook`, `build-storybook` | vitrine do design system e dos estados das telas |
+| `e2e` | jornadas no Playwright contra o backend local |
+| `e2e:mocks` | acessibilidade (axe, WCAG 2.2 AA) e largura de 360px contra os mocks |
+| `lhci` | Lighthouse no catálogo: LCP até 2,5 s e CLS abaixo de 0,1 em celular com 4G simulado |
+
+- O teste de falha de serviço (`e2e/degradacao.spec.ts`, marcado `@infra`) para
+  e sobe containers do backend: rode com `BACKEND_DIR` apontando para a pasta
+  dele e `--grep @infra`.
+- O CI (`.github/workflows/ci.yml`) roda lint, formatação, tipos, testes, build
+  e Storybook. O Playwright fica fora porque precisa do Compose do backend.
+- Sem `navigator.locks` (navegadores antigos), a renovação de sessão fica
+  coordenada só dentro da aba; abas diferentes podem renovar juntas.
 
 ## Stack
 
@@ -90,7 +130,9 @@ as regras da §4.5 ficam explícitas no interceptor:
 - um refresh por vez (promise compartilhada), coordenado entre abas;
 - 401 vindo de `/auth/*` é definitivo, nunca dispara refresh;
 - em 401 de rota protegida, um refresh e **uma** repetição;
-- refresh nunca é repetido depois de timeout, 504 ou erro de rede;
+- refresh nunca é repetido na hora depois de timeout, 504 ou erro de rede: a
+  próxima tentativa só sai 5 s depois, com todas as abas avisadas (spec 001,
+  FR-009);
 - nada de `Authorization` nas rotas públicas (§4.1), nada de `withCredentials`,
   e nenhum retry automático (sem `axios-retry`).
 
@@ -226,8 +268,9 @@ Botões:
 - Um único botão cheio por tela, na ação principal (Finalizar compra).
 - O resto é de contorno. A ação destrutiva usa o mesmo contorno, em vermelho.
 - Rótulo com verbo e objeto: "Adicionar ao carrinho", "Marcar enviado",
-  "Copiar número". Botões repetidos numa lista levam o item no nome acessível
-  ("Adicionar Mouse sem fio ao carrinho").
+  "Copiar número". Botões repetidos numa lista levam o item no nome acessível,
+  depois do texto visível ("Adicionar ao carrinho: Mouse sem fio"): a WCAG 2.5.3
+  pede que o nome contenha o rótulo que aparece.
 - Quantidade, ordenação e paginação são controles de verdade: o − fica
   desativado na quantidade 1, a ordenação tem rótulo visível e só oferece
   campos aceitos pela API (§3.6), e "Anterior" fica desativado na primeira
@@ -479,6 +522,13 @@ Alternativa: **dois apps num monorepo**, com separação forte, mas com
 workspace, pacote de UI compartilhado e dois deploys. Mais infraestrutura que
 produto.
 
+Admin na loja: depois do login, o admin vai ao backoffice. Na loja, vê o
+catálogo, sem carrinho nem Meus pedidos. Para ele, `GET /orders` devolve os
+pedidos de todos os clientes, sem `userId` para filtrar (§5.4); "Meus pedidos"
+mostraria pedidos alheios, e a revisão deixaria confirmar ou cancelar pedido
+de outro cliente. Custo aceito: para testar a compra, é preciso uma conta de
+cliente.
+
 ### Compra em dois passos: finalizar e confirmar
 
 O checkout cria o pedido como `PENDING` e não confirma; a cobrança só começa
@@ -539,6 +589,11 @@ prejudica.
 
 Custo aceito: o front restringe o que a API permite, e o cliente não tem
 saída pela loja depois de confirmar.
+
+Exceção: com o pagamento recusado, nada foi cobrado, então o pedido confirmado
+pode ser cancelado. Sem isso, ele ficaria "Confirmado" para sempre, porque não
+há como pagar de novo. Com o pagamento que falhou, não: a cobrança pode ter
+acontecido (§9.8, item 48), e o texto pede para conferir o extrato.
 
 ### Polling do pagamento e atualização do pedido
 
@@ -622,7 +677,8 @@ Cada serviço do backend cai sozinho: com o catálogo fora, os pedidos continuam
   voltou; quando volta, a faixa some e o que falhou é lido de novo. Os blocos
   dizem só o que não carregou, sem repetir a explicação. Risco: um erro gerado
   pelo próprio gateway pode chegar sem CORS e parecer erro de rede (§11, item
-  20).
+  20). A primeira tarefa do plano confere; se faltar, o gateway do backend é
+  corrigido.
 - **Sem acesso:** o link do backoffice só aparece para admin. Quem abre o
   endereço sem o papel vê "Esta área é só para administradores" com "Voltar à
   loja", em vez de voltar à loja sem saber por quê.
@@ -723,7 +779,7 @@ Loja:
     traduzido), falhou (sem prometer que não houve cobrança) e indisponível
     (503 só no bloco).
   - Depois de confirmado, não há botão de cancelar, e uma linha explica por
-    quê.
+    quê. A exceção é o pagamento recusado, em que nada foi cobrado.
 - **Meus pedidos:** código, data, itens resumidos, status e total; a linha
   inteira abre o pedido. O pagamento não aparece aqui, porque custaria uma
   chamada por pedido. Sem pedidos, a tela convida a ver o catálogo.
@@ -760,4 +816,10 @@ Backoffice:
 
 ## Em aberto
 
-- CI e deploy.
+- Conferir o CORS nos erros do próprio gateway (spec 001, T002): precisa do
+  Compose no ar e de parar o container `catalog` por um momento.
+- Rodar `e2e`, `e2e:mocks` com o backend e `lhci` na máquina local: as jornadas
+  de compra, sessão em duas abas e falha de serviço foram escritas, mas ainda
+  não rodaram contra o backend.
+- Backoffice (spec 002).
+- Deploy.
