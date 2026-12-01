@@ -1,6 +1,12 @@
 import { http, HttpResponse, type RequestHandler } from 'msw'
-import type { OrderStatus, ProductResponse, TokenResponse } from '@/shared/api/types'
-import { products } from './data/products'
+import type {
+  NotificationState,
+  OrderStatus,
+  ProductRequest,
+  ProductResponse,
+  TokenResponse,
+} from '@/shared/api/types'
+import { addDays, daysInclusive, isIsoDate } from '@/shared/lib/dates'
 import { cartResponse, createOrder, db, updateOrderStatus } from './db'
 
 export const API = 'http://localhost:8080'
@@ -50,37 +56,106 @@ export const authHandlers: RequestHandler[] = [
   http.post(`${API}/auth/refresh`, () => HttpResponse.json(mockTokens())),
 ]
 
-function compare(field: string, direction: string) {
-  const factor = direction === 'desc' ? -1 : 1
-  return (a: ProductResponse, b: ProductResponse) => {
-    const left = a[field as keyof ProductResponse] ?? ''
-    const right = b[field as keyof ProductResponse] ?? ''
-    if (left < right) return -factor
-    if (left > right) return factor
+function fieldError(field: string, text: string) {
+  return errorBody(400, `${field}: ${text}`, { [field]: text })
+}
+
+function sortValue(item: unknown, field: string): number | string {
+  const value = (item as Record<string, unknown>)[field]
+  return typeof value === 'number' ? value : String(value ?? '')
+}
+
+function sortBy<T>(items: T[], sorts: string[]): T[] {
+  const keys = sorts.map((sort) => {
+    const [field = '', direction = 'asc'] = sort.split(',')
+    return { field, factor: direction.toLowerCase() === 'desc' ? -1 : 1 }
+  })
+  return [...items].sort((a, b) => {
+    for (const { field, factor } of keys) {
+      const left = sortValue(a, field)
+      const right = sortValue(b, field)
+      if (left < right) return -factor
+      if (left > right) return factor
+    }
     return 0
-  }
+  })
+}
+
+function pageOf<T>(items: T[], url: URL, defaultSort: string) {
+  const page = Number(url.searchParams.get('page') ?? 0)
+  const size = Number(url.searchParams.get('size') ?? 20)
+  const sorts = url.searchParams.getAll('sort')
+  const sorted = sortBy(items, sorts.length > 0 ? sorts : [defaultSort])
+  return HttpResponse.json({
+    content: sorted.slice(page * size, page * size + size),
+    page,
+    size,
+    totalElements: sorted.length,
+    totalPages: Math.ceil(sorted.length / size),
+  })
 }
 
 export const catalogHandlers: RequestHandler[] = [
-  http.get(`${API}/products`, ({ request }) => {
-    const url = new URL(request.url)
-    const page = Number(url.searchParams.get('page') ?? 0)
-    const size = Number(url.searchParams.get('size') ?? 20)
-    const [field = 'createdAt', direction = 'desc'] = (
-      url.searchParams.get('sort') ?? 'createdAt,desc'
-    ).split(',')
-    const sorted = [...products].sort(compare(field, direction))
-    return HttpResponse.json({
-      content: sorted.slice(page * size, page * size + size),
-      page,
-      size,
-      totalElements: sorted.length,
-      totalPages: Math.ceil(sorted.length / size),
-    })
-  }),
+  http.get(`${API}/products`, ({ request }) =>
+    pageOf(db.products, new URL(request.url), 'createdAt,desc'),
+  ),
   http.get(`${API}/products/:id`, ({ params }) => {
-    const product = products.find((item) => item.id === params.id)
+    const product = db.products.find((item) => item.id === params.id)
     return product ? HttpResponse.json(product) : errorBody(404, `Could not find: ${params.id}`)
+  }),
+]
+
+function productError(body: Partial<ProductRequest>) {
+  const { name, description, price } = body
+  if (typeof name !== 'string' || name.trim() === '') {
+    return fieldError('name', 'Product name cannot be empty')
+  }
+  if (name.length > 150) return fieldError('name', 'Product name cannot exceed 150 characters')
+  if (typeof description === 'string' && description.length > 1000) {
+    return fieldError('description', 'Product description cannot exceed 1000 characters')
+  }
+  if (typeof price !== 'number' || price <= 0) {
+    return fieldError('price', 'Product price cannot be negative')
+  }
+  return null
+}
+
+function productFrom(body: Partial<ProductRequest>) {
+  return { name: body.name ?? '', description: body.description ?? null, price: body.price ?? 0 }
+}
+
+export const productAdminHandlers: RequestHandler[] = [
+  http.post(`${API}/products`, async ({ request }) => {
+    const body = (await request.json()) as Partial<ProductRequest>
+    const invalid = productError(body)
+    if (invalid) return invalid
+    const now = new Date().toISOString()
+    const product: ProductResponse = {
+      id: crypto.randomUUID(),
+      ...productFrom(body),
+      createdAt: now,
+      updatedAt: now,
+    }
+    db.products.unshift(product)
+    return HttpResponse.json(product, { status: 201 })
+  }),
+  http.put(`${API}/products/:id`, async ({ params, request }) => {
+    const index = db.products.findIndex((item) => item.id === params.id)
+    const current = db.products[index]
+    if (!current) return errorBody(404, `Could not find: ${params.id}`)
+    const body = (await request.json()) as Partial<ProductRequest>
+    const invalid = productError(body)
+    if (invalid) return invalid
+    const product = { ...current, ...productFrom(body), updatedAt: new Date().toISOString() }
+    db.products[index] = product
+    return HttpResponse.json(product)
+  }),
+  http.delete(`${API}/products/:id`, ({ params }) => {
+    if (!db.products.some((item) => item.id === params.id)) {
+      return errorBody(404, `Could not find: ${params.id}`)
+    }
+    db.products = db.products.filter((item) => item.id !== params.id)
+    return new HttpResponse(null, { status: 204 })
   }),
 ]
 
@@ -117,6 +192,8 @@ const TRANSITIONS: Record<string, { from: OrderStatus[]; to: OrderStatus; messag
     to: 'CANCELLED',
     message: 'Only pending or confirmed orders can be cancelled',
   },
+  ship: { from: ['CONFIRMED'], to: 'SHIPPED', message: 'Only confirmed orders can be shipped' },
+  deliver: { from: ['SHIPPED'], to: 'DELIVERED', message: 'Only shipped orders can be delivered' },
 }
 
 export const orderHandlers: RequestHandler[] = [
@@ -129,18 +206,9 @@ export const orderHandlers: RequestHandler[] = [
     db.cart = []
     return HttpResponse.json(order)
   }),
-  http.get(`${API}/orders`, ({ request }) => {
-    const url = new URL(request.url)
-    const page = Number(url.searchParams.get('page') ?? 0)
-    const size = Number(url.searchParams.get('size') ?? 20)
-    return HttpResponse.json({
-      content: db.orders.slice(page * size, page * size + size),
-      page,
-      size,
-      totalElements: db.orders.length,
-      totalPages: Math.ceil(db.orders.length / size),
-    })
-  }),
+  http.get(`${API}/orders`, ({ request }) =>
+    pageOf(db.orders, new URL(request.url), 'createdAt,desc'),
+  ),
   http.get(`${API}/orders/:id`, ({ params }) => {
     const order = db.orders.find((item) => item.id === params.id)
     return order ? HttpResponse.json(order) : errorBody(404, `Could not find: ${params.id}`)
@@ -191,11 +259,73 @@ export const userHandlers: RequestHandler[] = [
   }),
 ]
 
+function dateParam(url: URL, name: 'from' | 'to') {
+  const value = url.searchParams.get(name)
+  if (value === null) return { error: fieldError(name, `Parameter '${name}' is required`) }
+  if (!isIsoDate(value)) {
+    return { error: fieldError(name, `Parameter '${name}' has an invalid value`) }
+  }
+  return { value }
+}
+
+export const salesHandlers: RequestHandler[] = [
+  http.get(`${API}/admin/sales/daily`, ({ request }) => {
+    const url = new URL(request.url)
+    const from = dateParam(url, 'from')
+    if (from.error) return from.error
+    const to = dateParam(url, 'to')
+    if (to.error) return to.error
+    if (from.value > to.value) return fieldError('from', 'Start date must not be after end date')
+    const days = daysInclusive(from.value, to.value)
+    if (days > 366) return fieldError('to', 'Period cannot exceed 366 days')
+    return HttpResponse.json(
+      Array.from({ length: days }, (_, index) => {
+        const date = addDays(from.value, index)
+        return { date, total: db.dailySales[date] ?? 0 }
+      }),
+    )
+  }),
+  http.get(`${API}/admin/sales/top-products`, ({ request }) => {
+    const limit = Number(new URL(request.url).searchParams.get('limit') ?? 10)
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      return fieldError('limit', 'Limit must be between 1 and 100')
+    }
+    return HttpResponse.json(db.topProducts.slice(0, limit))
+  }),
+  http.post(`${API}/admin/sales/rebuild`, () => HttpResponse.json({ rebuilt: db.orders.length })),
+]
+
+const NOTIFICATION_STATES: NotificationState[] = [
+  'PENDING',
+  'SENT',
+  'NO_RECIPIENT',
+  'FAILED',
+  'SUPERSEDED',
+]
+
+export const notificationHandlers: RequestHandler[] = [
+  http.get(`${API}/admin/notifications`, ({ request }) => {
+    const url = new URL(request.url)
+    const state = url.searchParams.get('state') ?? 'FAILED'
+    if (!NOTIFICATION_STATES.some((item) => item === state)) {
+      return fieldError('state', "Parameter 'state' has an invalid value")
+    }
+    const found = db.notifications.filter((item) => item.state === state)
+    return pageOf(found, url, 'updatedAt,desc')
+  }),
+  http.post(`${API}/admin/notifications/contacts/import`, () =>
+    HttpResponse.json({ imported: db.contactsToImport }),
+  ),
+]
+
 export const handlers: RequestHandler[] = [
   ...userHandlers,
   ...paymentHandlers,
   ...authHandlers,
   ...catalogHandlers,
+  ...productAdminHandlers,
   ...cartHandlers,
   ...orderHandlers,
+  ...salesHandlers,
+  ...notificationHandlers,
 ]

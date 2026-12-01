@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { orderStatusView, paymentStatusView } from './status'
+import { notificationStatusView, orderStatusView, paymentStatusView } from './status'
 
 describe('orderStatusView', () => {
   it.each([
@@ -21,5 +21,17 @@ describe('paymentStatusView', () => {
     ['FAILED', 'Falhou', 'failed', false],
   ] as const)('%s → %s', (status, label, color, hollow) => {
     expect(paymentStatusView(status)).toEqual({ label, color, hollow })
+  })
+})
+
+describe('notificationStatusView', () => {
+  it.each([
+    ['PENDING', 'Na fila', 'pending', true],
+    ['SENT', 'Enviada', 'approved', false],
+    ['FAILED', 'Falhou', 'failed', false],
+    ['NO_RECIPIENT', 'Sem destinatário', 'processing', false],
+    ['SUPERSEDED', 'Substituída', 'cancelled', false],
+  ] as const)('%s → %s', (state, label, color, hollow) => {
+    expect(notificationStatusView(state)).toEqual({ label, color, hollow })
   })
 })

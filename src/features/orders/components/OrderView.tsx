@@ -5,6 +5,7 @@ import { formatDateTime } from '@/shared/lib/dates'
 import { shortId } from '@/shared/lib/ids'
 import { MOBILE_QUERY, useMediaQuery } from '@/shared/lib/useMediaQuery'
 import { Button } from '@/shared/ui/Button'
+import { CopyButton } from '@/shared/ui/CopyButton'
 import { Note } from '@/shared/ui/Note'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { orderStatusView } from '@/shared/ui/status'
@@ -25,22 +26,6 @@ const CANCEL_NOTES: Partial<
     text: 'O cancelamento não chegou. Conferimos: o pedido continua confirmado. Você pode cancelar de novo.',
   },
   failed: { tone: 'danger', text: 'Não deu para cancelar agora. Tente de novo em instantes.' },
-}
-
-function CopyOrderNumber({ id }: { id: string }) {
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(id)
-      showSuccess('Número copiado')
-    } catch {
-      return
-    }
-  }
-  return (
-    <Button size="sm" onClick={() => void copy()}>
-      Copiar número
-    </Button>
-  )
 }
 
 export function OrderView({ order, notice }: OrderViewProps) {
@@ -83,7 +68,7 @@ export function OrderView({ order, notice }: OrderViewProps) {
             <span>Feito em {formatDateTime(order.createdAt)}</span>
             <div className="flex flex-wrap items-center gap-3">
               <span className="font-mono text-sm break-all text-ink">{order.id}</span>
-              <CopyOrderNumber id={order.id} />
+              <CopyButton value={order.id} />
             </div>
           </div>
         }
