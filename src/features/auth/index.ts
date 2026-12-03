@@ -1,6 +1,6 @@
 export { LoginPage } from './components/LoginPage'
 export { RegisterPage } from './components/RegisterPage'
-export { homeFor, requireCustomer, sanitizeReturnTo } from './guards'
+export { homeFor, requireAdmin, requireCustomer, sanitizeReturnTo } from './guards'
 export { installSessionInterceptors } from './interceptors'
 export {
   authSearchSchema,

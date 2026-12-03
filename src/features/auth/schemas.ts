@@ -6,7 +6,7 @@ const MAX_PASSWORD_BYTES = 72
 
 export const authSearchSchema = z.object({
   volta: z.string().optional().catch(undefined),
-  motivo: z.enum(['sessao', 'carrinho']).optional().catch(undefined),
+  motivo: z.enum(['sessao', 'carrinho', 'admin']).optional().catch(undefined),
 })
 
 export type AuthSearch = z.infer<typeof authSearchSchema>

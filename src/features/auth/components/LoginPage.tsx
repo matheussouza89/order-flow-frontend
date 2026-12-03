@@ -15,6 +15,7 @@ import { AuthCard } from './AuthCard'
 const NOTICES: Record<NonNullable<AuthSearch['motivo']>, string> = {
   carrinho: 'Entre para adicionar o produto ao carrinho. Ele entra assim que você entrar.',
   sessao: 'Sua sessão terminou. Entre de novo para continuar de onde parou.',
+  admin: 'Entre com uma conta de administrador para abrir o backoffice.',
 }
 
 export const UNAVAILABLE_TEXT = 'O serviço de contas não respondeu. Tente de novo em instantes.'

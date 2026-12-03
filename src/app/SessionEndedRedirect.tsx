@@ -2,7 +2,7 @@ import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { onSessionEnded } from '@/features/auth'
 
-const PROTECTED_PREFIXES = ['/carrinho', '/pedidos', '/conta']
+const PROTECTED_PREFIXES = ['/carrinho', '/pedidos', '/conta', '/admin']
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(
