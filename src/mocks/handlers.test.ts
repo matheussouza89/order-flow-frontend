@@ -171,18 +171,16 @@ describe('notificações', () => {
       notification('b', 'FAILED', '2026-11-19T08:00:00Z'),
       notification('c', 'FAILED', '2026-11-19T09:00:00Z'),
     ]
-    const page = (await call('GET', '/admin/notifications')).body as PageResponse<
-      NotificationResponse
-    >
+    const page = (await call('GET', '/admin/notifications'))
+      .body as PageResponse<NotificationResponse>
     expect(page.content.map((item) => item.id)).toEqual(['c', 'b'])
     expect(page.totalElements).toBe(2)
   })
 
   it('lê um estado por vez e recusa estado desconhecido', async () => {
     db.notifications = [notification('a', 'SENT', '2026-11-19T10:00:00Z')]
-    const sent = (await call('GET', '/admin/notifications?state=SENT&size=1')).body as PageResponse<
-      NotificationResponse
-    >
+    const sent = (await call('GET', '/admin/notifications?state=SENT&size=1'))
+      .body as PageResponse<NotificationResponse>
     expect(sent.totalElements).toBe(1)
     expect((await call('GET', '/admin/notifications?state=failed')).status).toBe(400)
   })

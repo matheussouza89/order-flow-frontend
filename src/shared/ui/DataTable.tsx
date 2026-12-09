@@ -65,7 +65,11 @@ export function DataTable<T extends RowData>({
 
   if (mobile) {
     return (
-      <ul aria-label={caption} aria-busy={busy || undefined} className={cn('grid gap-3', busyClass)}>
+      <ul
+        aria-label={caption}
+        aria-busy={busy || undefined}
+        className={cn('grid gap-3', busyClass)}
+      >
         {rows.map((row) => {
           const [titleCell, ...rest] = row.getAllCells() as Cell<Features, T, unknown>[]
           const pairs = rest.filter((cell) => !metaOf(cell).actions)

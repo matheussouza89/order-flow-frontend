@@ -64,9 +64,9 @@ describe('isTransient', () => {
 
 describe('describeFailure', () => {
   it('troca o 403 pelo aviso de conta sem acesso de administrador', () => {
-    expect(describeFailure(httpError(403, { status: 403, message: 'Forbidden', errors: {} }), 'x')).toBe(
-      FORBIDDEN_TEXT,
-    )
+    expect(
+      describeFailure(httpError(403, { status: 403, message: 'Forbidden', errors: {} }), 'x'),
+    ).toBe(FORBIDDEN_TEXT)
   })
 
   it('usa o texto da tela para as outras falhas', () => {
