@@ -46,3 +46,15 @@ export function describeFailure(error: unknown, fallback: string): string {
   const failure = toApiFailure(error)
   return failure.kind === 'http' && failure.status === 403 ? FORBIDDEN_TEXT : fallback
 }
+
+export function describeLongAction(error: unknown, service: string): string {
+  const failure = toApiFailure(error)
+  if (failure.kind === 'http' && failure.status === 403) return FORBIDDEN_TEXT
+  if (failure.kind === 'timeout' || (failure.kind === 'http' && failure.status === 504)) {
+    return 'Pode ainda estar rodando. Atualize em instantes.'
+  }
+  if (failure.kind === 'network' || (failure.kind === 'http' && failure.status === 503)) {
+    return `O serviço de ${service} não respondeu. Nada se perdeu. Tente de novo.`
+  }
+  return 'Não deu para concluir agora. Tente de novo.'
+}
