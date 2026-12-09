@@ -1,10 +1,16 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { PageHeader } from '@/shared/ui/PageHeader'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
+import { AdminOrdersPage, adminOrdersSearchSchema } from '@/features/admin-orders'
 
 export const Route = createFileRoute('/admin/')({
+  validateSearch: adminOrdersSearchSchema,
+  search: { middlewares: [stripSearchParams({ page: 1, ordem: 'recentes' })] },
   component: AdminOrdersRoute,
 })
 
 function AdminOrdersRoute() {
-  return <PageHeader title="Pedidos" subtitle="De todos os clientes" />
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  return (
+    <AdminOrdersPage search={search} onSearchChange={(next) => void navigate({ search: next })} />
+  )
 }

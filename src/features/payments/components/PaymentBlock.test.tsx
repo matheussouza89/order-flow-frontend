@@ -91,3 +91,55 @@ describe('PaymentBlock', () => {
     expect(screen.getByText('Sem pagamento')).toBeInTheDocument()
   })
 })
+
+describe('PaymentBlock para o admin', () => {
+  it('aprovado mostra a referência no gateway', () => {
+    render(
+      <PaymentBlock
+        audience="admin"
+        view="approved"
+        payment={{ ...approved, gatewayReference: 'ch_abc123def456' }}
+        onCheckAgain={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('Aprovado')).toBeInTheDocument()
+    expect(screen.getByText('Referência no gateway: ch_abc123def456.')).toBeInTheDocument()
+  })
+
+  it('recusado traduz o motivo e diz que nada foi cobrado', () => {
+    render(
+      <PaymentBlock
+        audience="admin"
+        view="declined"
+        payment={{ ...approved, status: 'DECLINED', reason: 'insufficient_funds' }}
+        onCheckAgain={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('Motivo: saldo insuficiente. Nada foi cobrado.')).toBeInTheDocument()
+  })
+
+  it('falhou manda conferir o gateway antes de cancelar', () => {
+    render(
+      <PaymentBlock
+        audience="admin"
+        view="failed"
+        payment={{ ...approved, status: 'FAILED', reason: 'SocketTimeoutException' }}
+        onCheckAgain={vi.fn()}
+      />,
+    )
+    expect(
+      screen.getByText(
+        'A cobrança pode ter acontecido: confira no gateway de pagamento antes de cancelar.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('indisponível usa o texto da loja', () => {
+    render(
+      <PaymentBlock audience="admin" view="unavailable" payment={null} onCheckAgain={vi.fn()} />,
+    )
+    expect(
+      screen.getByText('Não deu para consultar o pagamento. O pedido continua confirmado.'),
+    ).toBeInTheDocument()
+  })
+})

@@ -1,0 +1,78 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import { cancelOrder, orderKey, orderQuery } from '@/features/orders'
+import { FORBIDDEN_TEXT, isTransient, toApiFailure } from '@/shared/api/failure'
+import type { OrderResponse, OrderStatus } from '@/shared/api/types'
+import { showSuccess } from '@/shared/ui/Toaster'
+import { deliverOrder, shipOrder } from '../api'
+import { transitionNotice, type AdminAction } from '../rules'
+
+const REQUESTS: Record<AdminAction, (id: string) => Promise<OrderResponse>> = {
+  ship: shipOrder,
+  deliver: deliverOrder,
+  cancel: cancelOrder,
+}
+
+const DONE: Record<AdminAction, string> = {
+  ship: 'Pedido enviado',
+  deliver: 'Pedido entregue',
+  cancel: 'Pedido cancelado',
+}
+
+const REREAD_FAILED = 'Não deu para conferir o pedido agora. Recarregue a página.'
+const ACTION_FAILED = 'Não deu para concluir a ação. Tente de novo.'
+
+export function useAdminOrderAction(order: OrderResponse, action: AdminAction) {
+  const queryClient = useQueryClient()
+  const running = useRef(false)
+  const [pending, setPending] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  function refreshLists() {
+    void queryClient.invalidateQueries({ queryKey: ['orders'] })
+  }
+
+  async function reread(id: string, current: AdminAction, before: OrderStatus) {
+    try {
+      const latest = await queryClient.fetchQuery({ ...orderQuery(id), staleTime: 0, retry: false })
+      return transitionNotice(current, before, latest.status)
+    } catch {
+      return REREAD_FAILED
+    } finally {
+      refreshLists()
+    }
+  }
+
+  async function execute(id: string, current: AdminAction, before: OrderStatus) {
+    try {
+      const updated = await REQUESTS[current](id)
+      queryClient.setQueryData(orderKey(id), updated)
+      refreshLists()
+      showSuccess(DONE[current])
+    } catch (error) {
+      const failure = toApiFailure(error)
+      if (failure.kind === 'http' && failure.status === 403) {
+        setNotice(FORBIDDEN_TEXT)
+      } else if (isTransient(failure) || (failure.kind === 'http' && failure.status === 409)) {
+        setNotice(await reread(id, current, before))
+      } else {
+        setNotice(ACTION_FAILED)
+      }
+    }
+  }
+
+  return {
+    run: () => {
+      if (running.current) return
+      running.current = true
+      setPending(true)
+      setNotice(null)
+      void execute(order.id, action, order.status).finally(() => {
+        running.current = false
+        setPending(false)
+      })
+    },
+    pending,
+    notice,
+  }
+}

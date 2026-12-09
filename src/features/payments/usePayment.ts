@@ -2,12 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import type { OrderResponse, PaymentResponse } from '@/shared/api/types'
 import { fetchPaymentByOrder } from './api'
+import { paymentViewOf, type PaymentView } from './paymentViewOf'
 import { isSettled, POLL_CEILING_MS, pollDelay } from './schedule'
 
-export type PaymentView =
-  'processing' | 'approved' | 'declined' | 'failed' | 'no-answer' | 'unavailable' | 'no-payment'
-
-const SETTLED_VIEWS = { APPROVED: 'approved', DECLINED: 'declined', FAILED: 'failed' } as const
+export type { PaymentView }
 
 export function usePayment(order: OrderResponse): {
   payment: PaymentResponse | null
@@ -41,7 +39,7 @@ export function usePayment(order: OrderResponse): {
 
   function view(): PaymentView {
     if (!enabled) return 'no-payment'
-    if (payment && payment.status !== 'PENDING') return SETTLED_VIEWS[payment.status]
+    if (payment && payment.status !== 'PENDING') return paymentViewOf(payment)
     if (query.isError && query.data === undefined) return 'unavailable'
     if (once && query.isSuccess && payment === null) return 'no-payment'
     if (timedOut) return 'no-answer'
