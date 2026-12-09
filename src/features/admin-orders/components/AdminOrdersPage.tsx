@@ -182,7 +182,9 @@ export function AdminOrdersPage({ search, onSearchChange }: AdminOrdersPageProps
         empty={
           <div className="grid gap-2 rounded-box border border-line bg-surface px-6 py-8">
             <h2 className="text-lg font-semibold">Nenhum pedido ainda</h2>
-            <p className="text-muted">Os pedidos dos clientes aparecem aqui assim que são feitos.</p>
+            <p className="text-muted">
+              Os pedidos dos clientes aparecem aqui assim que são feitos.
+            </p>
           </div>
         }
       />

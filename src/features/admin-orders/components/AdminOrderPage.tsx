@@ -8,6 +8,7 @@ import { CopyButton } from '@/shared/ui/CopyButton'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { orderStatusView } from '@/shared/ui/status'
 import { StatusMarker } from '@/shared/ui/StatusMarker'
+import { CancelOrderButton } from './CancelOrderButton'
 import { OrderActions } from './OrderActions'
 
 function AdminOrderView({ order }: { order: OrderResponse }) {
@@ -36,7 +37,12 @@ function AdminOrderView({ order }: { order: OrderResponse }) {
             </div>
           </div>
         }
-        actions={<OrderActions order={order} payment={payment.view} />}
+        actions={
+          <>
+            <CancelOrderButton order={order} payment={payment.view} />
+            <OrderActions order={order} payment={payment.view} />
+          </>
+        }
       />
       <div className="grid gap-4">
         {order.status === 'CANCELLED' ? (

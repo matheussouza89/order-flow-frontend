@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { OrderResponse, OrderStatus } from '@/shared/api/types'
-import { shipGate, transitionNotice } from './rules'
+import { cancelDescription, shipGate, transitionNotice } from './rules'
 
 function order(status: OrderStatus): OrderResponse {
   return {
@@ -58,4 +58,25 @@ describe('transitionNotice', () => {
       'O pedido mudou enquanto você agia. Agora está cancelado.',
     )
   })
+})
+
+describe('cancelDescription', () => {
+  it('pendente não foi cobrado', () => {
+    expect(cancelDescription(order('PENDING'), 'no-payment')).toBe('Nada foi cobrado.')
+  })
+
+  it('confirmado com pagamento recusado não foi cobrado', () => {
+    expect(cancelDescription(order('CONFIRMED'), 'declined')).toBe(
+      'O pagamento foi recusado: nada foi cobrado.',
+    )
+  })
+
+  it.each(['approved', 'failed', 'processing', 'unavailable'] as const)(
+    'confirmado com pagamento %s avisa que o estorno é fora do OrderFlow',
+    (payment) => {
+      expect(cancelDescription(order('CONFIRMED'), payment)).toBe(
+        'Se houve cobrança, o valor não volta sozinho: o estorno é feito fora do OrderFlow.',
+      )
+    },
+  )
 })

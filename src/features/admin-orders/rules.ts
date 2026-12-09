@@ -33,6 +33,12 @@ export function shipGate(order: OrderResponse, payment: PaymentView | 'loading')
   }
 }
 
+export function cancelDescription(order: OrderResponse, payment: PaymentView): string {
+  if (order.status === 'PENDING') return 'Nada foi cobrado.'
+  if (payment === 'declined') return 'O pagamento foi recusado: nada foi cobrado.'
+  return 'Se houve cobrança, o valor não volta sozinho: o estorno é feito fora do OrderFlow.'
+}
+
 export function transitionNotice(
   action: AdminAction,
   before: OrderStatus,

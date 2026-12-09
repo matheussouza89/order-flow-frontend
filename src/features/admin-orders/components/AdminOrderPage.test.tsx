@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { products } from '@/mocks/data/products'
 import { createOrder, db, updateOrderStatus } from '@/mocks/db'
 import { errorBody } from '@/mocks/handlers'
@@ -49,7 +49,9 @@ describe('Pedido no backoffice', () => {
     expect(screen.getByRole('list', { name: 'Andamento do pedido' })).toBeInTheDocument()
     const items = screen.getByRole('table', { name: 'Itens do pedido' })
     expect(within(items).getByText(products[1]!.name)).toBeInTheDocument()
-    expect(within(items).getAllByText(formatMoney(order.total).replace(/\s/g, ' ')).length).toBeGreaterThan(0)
+    expect(
+      within(items).getAllByText(formatMoney(order.total).replace(/\s/g, ' ')).length,
+    ).toBeGreaterThan(0)
     const payment = screen.getByRole('region', { name: 'Pagamento' })
     expect(
       await within(payment).findByText('Referência no gateway: ch_abc123def456.'),
@@ -103,5 +105,97 @@ describe('Pedido no backoffice', () => {
   it('pedido que não existe mostra Página não encontrada', async () => {
     await renderRoute('/admin/pedidos/00000000-0000-4000-8000-000000000000', { session: admin })
     expect(await screen.findByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
+  })
+})
+
+describe('Cancelar pedido no backoffice', () => {
+  function countCancels() {
+    const counter = { count: 0 }
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'POST' && request.url.endsWith('/cancel')) counter.count += 1
+    })
+    return counter
+  }
+
+  afterEach(() => {
+    server.events.removeAllListeners()
+  })
+
+  async function openDialog(id: string) {
+    const user = userEvent.setup()
+    await openOrder(id)
+    await user.click(screen.getByRole('button', { name: 'Cancelar pedido' }))
+    const dialog = await screen.findByRole('alertdialog', {
+      name: `Cancelar o pedido ${id.slice(0, 8)}?`,
+    })
+    return { user, dialog }
+  }
+
+  it('pendente: diz que nada foi cobrado e abre com o foco em Manter pedido', async () => {
+    const order = orderWith('PENDING')
+    const { dialog } = await openDialog(order.id)
+    expect(within(dialog).getByText('Nada foi cobrado.')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Manter pedido' })).toHaveFocus(),
+    )
+  })
+
+  it('Manter pedido fecha sem cancelar', async () => {
+    const order = orderWith('PENDING')
+    const cancels = countCancels()
+    const { user, dialog } = await openDialog(order.id)
+    await user.click(within(dialog).getByRole('button', { name: 'Manter pedido' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(cancels.count).toBe(0)
+  })
+
+  it('Cancelar pedido no diálogo cancela e confirma', async () => {
+    const order = orderWith('PENDING')
+    const { user, dialog } = await openDialog(order.id)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar pedido' }))
+    expect(await screen.findByText('Pedido cancelado')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(screen.getByText('Cancelado')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull()
+  })
+
+  it('confirmado e aprovado avisa que o estorno é fora do OrderFlow', async () => {
+    const order = orderWith('CONFIRMED', 'APPROVED')
+    const { dialog } = await openDialog(order.id)
+    expect(
+      within(dialog).getByText(
+        'Se houve cobrança, o valor não volta sozinho: o estorno é feito fora do OrderFlow.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('confirmado e recusado diz que nada foi cobrado', async () => {
+    const order = orderWith('CONFIRMED', 'DECLINED')
+    const { dialog } = await openDialog(order.id)
+    expect(
+      await within(dialog).findByText('O pagamento foi recusado: nada foi cobrado.'),
+    ).toBeInTheDocument()
+  })
+
+  it.each(['SHIPPED', 'DELIVERED', 'CANCELLED'] as const)(
+    '%s não tem Cancelar pedido',
+    async (status) => {
+      const order = orderWith(status)
+      await openOrder(order.id)
+      expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull()
+    },
+  )
+
+  it('com 504 e o pedido já cancelado, diz que já tinha sido cancelado', async () => {
+    const order = orderWith('PENDING')
+    server.use(
+      http.post(`${API_URL}/orders/:id/cancel`, () => {
+        updateOrderStatus(order.id, 'CANCELLED')
+        return errorBody(504)
+      }),
+    )
+    const { user, dialog } = await openDialog(order.id)
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar pedido' }))
+    expect(await screen.findByText('Este pedido já tinha sido cancelado.')).toBeInTheDocument()
   })
 })

@@ -28,9 +28,7 @@ describe('fetchAdminOrders', () => {
   it('ordena por status com desempate pelos mais novos e pelo id', async () => {
     const captured = captureOrdersQuery()
     await fetchAdminOrders({ page: 2, ordem: 'status' })
-    expect(captured.search).toBe(
-      '?page=1&size=20&sort=status,asc&sort=createdAt,desc&sort=id,asc',
-    )
+    expect(captured.search).toBe('?page=1&size=20&sort=status,asc&sort=createdAt,desc&sort=id,asc')
   })
 
   it('por padrão, dos mais novos para os mais antigos', async () => {

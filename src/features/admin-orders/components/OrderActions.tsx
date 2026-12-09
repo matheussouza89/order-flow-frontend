@@ -21,7 +21,7 @@ export function OrderActions({ order, payment }: OrderActionsProps) {
           disabled={!gate.allowed}
           pending={action.pending}
           aria-describedby={gate.reason ? reasonId : undefined}
-          onClick={action.run}
+          onClick={() => action.run()}
         >
           Marcar enviado
         </Button>
@@ -29,7 +29,7 @@ export function OrderActions({ order, payment }: OrderActionsProps) {
     }
     if (order.status === 'SHIPPED') {
       return (
-        <Button variant="primary" size="sm" pending={action.pending} onClick={action.run}>
+        <Button variant="primary" size="sm" pending={action.pending} onClick={() => action.run()}>
           Marcar entregue
         </Button>
       )

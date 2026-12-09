@@ -59,10 +59,9 @@ describe('Pedidos do backoffice', () => {
     expect(await screen.findByRole('heading', { name: 'Pedidos' })).toBeInTheDocument()
     expect(screen.getByText('De todos os clientes')).toBeInTheDocument()
     const row = await rowOf(order)
-    expect(within(row).getByRole('link', { name: `Pedido ${order.id.slice(0, 8)}` })).toHaveAttribute(
-      'href',
-      `/admin/pedidos/${order.id}`,
-    )
+    expect(
+      within(row).getByRole('link', { name: `Pedido ${order.id.slice(0, 8)}` }),
+    ).toHaveAttribute('href', `/admin/pedidos/${order.id}`)
     expect(within(row).getByText('18/11, 14:32')).toBeInTheDocument()
     expect(within(row).getByText('Confirmado')).toBeInTheDocument()
     expect(await within(row).findByText('Aprovado')).toBeInTheDocument()
@@ -75,7 +74,9 @@ describe('Pedidos do backoffice', () => {
     orderWith('SHIPPED', 'APPROVED')
     orderWith('DELIVERED', 'APPROVED')
     orderWith('CANCELLED')
-    const payments = countRequests((method, path) => method === 'GET' && path.startsWith('/payments/'))
+    const payments = countRequests(
+      (method, path) => method === 'GET' && path.startsWith('/payments/'),
+    )
     await renderRoute('/admin', { session: admin })
     await within(await rowOf(confirmed)).findByText('Aprovado')
     expect(payments.paths).toEqual([`/payments/orders/${confirmed.id}`])
@@ -94,13 +95,16 @@ describe('Pedidos do backoffice', () => {
     ['recusado', 'DECLINED', 'Pagamento não aprovado'],
     ['com falha', 'FAILED', 'Pagamento não aprovado'],
     ['sem pagamento', undefined, 'Liberado quando o pagamento for aprovado'],
-  ] as const)('com pagamento %s, o envio fica desativado e diz por quê', async (_, status, reason) => {
-    const order = orderWith('CONFIRMED', status)
-    await renderRoute('/admin', { session: admin })
-    const row = await rowOf(order)
-    expect(await within(row).findByText(reason)).toBeInTheDocument()
-    expect(within(row).getByRole('button', { name: 'Marcar enviado' })).toBeDisabled()
-  })
+  ] as const)(
+    'com pagamento %s, o envio fica desativado e diz por quê',
+    async (_, status, reason) => {
+      const order = orderWith('CONFIRMED', status)
+      await renderRoute('/admin', { session: admin })
+      const row = await rowOf(order)
+      expect(await within(row).findByText(reason)).toBeInTheDocument()
+      expect(within(row).getByRole('button', { name: 'Marcar enviado' })).toBeDisabled()
+    },
+  )
 
   it('só a linha com o pagamento fora mostra Indisponível', async () => {
     const approved = orderWith('CONFIRMED', 'APPROVED')
@@ -144,10 +148,11 @@ describe('Pedidos do backoffice', () => {
     const user = userEvent.setup()
     const { router } = await renderRoute('/admin?page=2', { session: admin })
     const select = await screen.findByLabelText('Ordenar por')
-    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'Mais novos',
-      'Por status',
-    ])
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Mais novos', 'Por status'])
     await user.selectOptions(select, 'Por status')
     await waitFor(() => expect(router.state.location.href).toBe('/admin?ordem=status'))
   })

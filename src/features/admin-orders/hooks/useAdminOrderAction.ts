@@ -62,7 +62,7 @@ export function useAdminOrderAction(order: OrderResponse, action: AdminAction) {
   }
 
   return {
-    run: () => {
+    run: (onSettled?: () => void) => {
       if (running.current) return
       running.current = true
       setPending(true)
@@ -70,6 +70,7 @@ export function useAdminOrderAction(order: OrderResponse, action: AdminAction) {
       void execute(order.id, action, order.status).finally(() => {
         running.current = false
         setPending(false)
+        onSettled?.()
       })
     },
     pending,
