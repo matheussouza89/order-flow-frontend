@@ -24,6 +24,8 @@ import { Route as lojaPedidosOrderIdRouteImport } from './routes/(loja)/pedidos.
 import { Route as lojaProdutosProductIdRouteImport } from './routes/(loja)/produtos.$productId'
 import { Route as AdminPedidosOrderIdRouteImport } from './routes/admin/pedidos.$orderId'
 import { Route as AdminProdutosIndexRouteImport } from './routes/admin/produtos.index'
+import { Route as AdminProdutosProductIdRouteImport } from './routes/admin/produtos.$productId'
+import { Route as AdminProdutosNovoRouteImport } from './routes/admin/produtos.novo'
 
 const AdminRouteRoute = AdminRouteRouteImport.update({
   id: '/admin',
@@ -100,6 +102,16 @@ const AdminProdutosIndexRoute = AdminProdutosIndexRouteImport.update({
   path: '/produtos/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminProdutosProductIdRoute = AdminProdutosProductIdRouteImport.update({
+  id: '/produtos/$productId',
+  path: '/produtos/$productId',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminProdutosNovoRoute = AdminProdutosNovoRouteImport.update({
+  id: '/produtos/novo',
+  path: '/produtos/novo',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
@@ -115,6 +127,8 @@ export interface FileRoutesByFullPath {
   '/pedidos/$orderId': typeof lojaPedidosOrderIdRoute
   '/produtos/$productId': typeof lojaProdutosProductIdRoute
   '/admin/pedidos/$orderId': typeof AdminPedidosOrderIdRoute
+  '/admin/produtos/$productId': typeof AdminProdutosProductIdRoute
+  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
   '/pedidos/': typeof lojaPedidosIndexRoute
   '/admin/produtos/': typeof AdminProdutosIndexRoute
 }
@@ -131,6 +145,8 @@ export interface FileRoutesByTo {
   '/pedidos/$orderId': typeof lojaPedidosOrderIdRoute
   '/produtos/$productId': typeof lojaProdutosProductIdRoute
   '/admin/pedidos/$orderId': typeof AdminPedidosOrderIdRoute
+  '/admin/produtos/$productId': typeof AdminProdutosProductIdRoute
+  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
   '/pedidos': typeof lojaPedidosIndexRoute
   '/admin/produtos': typeof AdminProdutosIndexRoute
 }
@@ -149,6 +165,8 @@ export interface FileRoutesById {
   '/(loja)/pedidos/$orderId': typeof lojaPedidosOrderIdRoute
   '/(loja)/produtos/$productId': typeof lojaProdutosProductIdRoute
   '/admin/pedidos/$orderId': typeof AdminPedidosOrderIdRoute
+  '/admin/produtos/$productId': typeof AdminProdutosProductIdRoute
+  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
   '/(loja)/pedidos/': typeof lojaPedidosIndexRoute
   '/admin/produtos/': typeof AdminProdutosIndexRoute
 }
@@ -168,6 +186,8 @@ export interface FileRouteTypes {
     | '/pedidos/$orderId'
     | '/produtos/$productId'
     | '/admin/pedidos/$orderId'
+    | '/admin/produtos/$productId'
+    | '/admin/produtos/novo'
     | '/pedidos/'
     | '/admin/produtos/'
   fileRoutesByTo: FileRoutesByTo
@@ -184,6 +204,8 @@ export interface FileRouteTypes {
     | '/pedidos/$orderId'
     | '/produtos/$productId'
     | '/admin/pedidos/$orderId'
+    | '/admin/produtos/$productId'
+    | '/admin/produtos/novo'
     | '/pedidos'
     | '/admin/produtos'
   id:
@@ -201,6 +223,8 @@ export interface FileRouteTypes {
     | '/(loja)/pedidos/$orderId'
     | '/(loja)/produtos/$productId'
     | '/admin/pedidos/$orderId'
+    | '/admin/produtos/$productId'
+    | '/admin/produtos/novo'
     | '/(loja)/pedidos/'
     | '/admin/produtos/'
   fileRoutesById: FileRoutesById
@@ -325,6 +349,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProdutosIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/produtos/$productId': {
+      id: '/admin/produtos/$productId'
+      path: '/produtos/$productId'
+      fullPath: '/admin/produtos/$productId'
+      preLoaderRoute: typeof AdminProdutosProductIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/produtos/novo': {
+      id: '/admin/produtos/novo'
+      path: '/produtos/novo'
+      fullPath: '/admin/produtos/novo'
+      preLoaderRoute: typeof AdminProdutosNovoRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
   }
 }
 
@@ -333,6 +371,8 @@ interface AdminRouteRouteChildren {
   AdminVendasRoute: typeof AdminVendasRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminPedidosOrderIdRoute: typeof AdminPedidosOrderIdRoute
+  AdminProdutosProductIdRoute: typeof AdminProdutosProductIdRoute
+  AdminProdutosNovoRoute: typeof AdminProdutosNovoRoute
   AdminProdutosIndexRoute: typeof AdminProdutosIndexRoute
 }
 
@@ -341,6 +381,8 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminVendasRoute: AdminVendasRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminPedidosOrderIdRoute: AdminPedidosOrderIdRoute,
+  AdminProdutosProductIdRoute: AdminProdutosProductIdRoute,
+  AdminProdutosNovoRoute: AdminProdutosNovoRoute,
   AdminProdutosIndexRoute: AdminProdutosIndexRoute,
 }
 
