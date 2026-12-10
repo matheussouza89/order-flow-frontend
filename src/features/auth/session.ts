@@ -42,7 +42,7 @@ export function signIn(tokens: TokenResponse): void {
   localStore.set(STORAGE_KEYS.refresh, tokens.refreshToken)
   localStore.remove(STORAGE_KEYS.refreshUncertainAt)
   accessToken = tokens.token
-  accessExpiresAtMs = payload.exp * 1000
+  accessExpiresAtMs = Date.now() + tokens.expiresIn * 1000
   current = { userId: payload.sub, role: payload.roles[0] ?? 'USER' }
   notify()
 }
@@ -77,7 +77,9 @@ async function runRefresh(): Promise<RefreshOutcome> {
         clearLocal()
         return 'expired'
       }
-      if (failure.kind === 'http' && failure.status !== 504) return 'unavailable'
+      if (failure.kind === 'http' && (failure.status === 503 || failure.status < 500)) {
+        return 'unavailable'
+      }
       localStore.set(STORAGE_KEYS.refreshUncertainAt, String(Date.now()))
       return 'uncertain'
     }
@@ -92,6 +94,10 @@ export function refreshSession(): Promise<RefreshOutcome> {
 }
 
 window.addEventListener('storage', (event) => {
+  if (event.key === STORAGE_KEYS.refresh && event.newValue !== null && current === null) {
+    void refreshSession()
+    return
+  }
   const cleared = event.key === null
   const refreshRemoved = event.key === STORAGE_KEYS.refresh && event.newValue === null
   if (!cleared && !refreshRemoved) return
@@ -107,10 +113,14 @@ export async function initSession(): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
-  const refreshToken = localStore.get(STORAGE_KEYS.refresh)
-  localStore.remove(STORAGE_KEYS.refresh)
-  localStore.remove(STORAGE_KEYS.refreshUncertainAt)
   clearLocal()
+  const refreshToken = await withLock(async () => {
+    const stored = localStore.get(STORAGE_KEYS.refresh)
+    localStore.remove(STORAGE_KEYS.refresh)
+    localStore.remove(STORAGE_KEYS.refreshUncertainAt)
+    clearLocal()
+    return stored
+  })
   if (!refreshToken) return
   try {
     await logout(refreshToken)

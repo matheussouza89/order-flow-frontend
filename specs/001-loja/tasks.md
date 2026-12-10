@@ -220,16 +220,16 @@ compra: pioram uma mensagem, um caso raro ou a manutenção.
 
 **Sessão e pagamento**
 
-- [ ] 5xx no refresh, além do 503, conta como indisponível e permite reusar o token na hora; tratar como incerto
-- [ ] A expiração vem do `exp` do token, não de `expiresIn` contado na chegada; com o relógio adiantado, renova a cada requisição
-- [ ] `signOut` sem a trava de Web Locks: uma renovação em outra aba pode regravar o refresh depois de sair
-- [ ] Login feito em outra aba não chega a uma aba de visitante
-- [ ] Com o serviço de contas fora na abertura, parece sessão encerrada; a guarda poderia tentar renovar antes de redirecionar
+- [x] 5xx no refresh, além do 503, conta como indisponível e permite reusar o token na hora; tratar como incerto
+- [x] A expiração vem do `exp` do token, não de `expiresIn` contado na chegada; com o relógio adiantado, renova a cada requisição
+- [x] `signOut` sem a trava de Web Locks: uma renovação em outra aba pode regravar o refresh depois de sair
+- [x] Login feito em outra aba não chega a uma aba de visitante
+- [x] Com o serviço de contas fora na abertura, parece sessão encerrada; a guarda poderia tentar renovar antes de redirecionar
 - [x] Pagamento que passa a falhar depois de um 404 continua "Processando" em vez de "Indisponível"
 
 **Código e testes**
 
 - [x] `declineText` com `constructor` ou `__proto__` devolveria propriedade do objeto; usar `Object.hasOwn`
 - [x] `lighthouserc.json` mede a prévia na porta 4173, que o CORS do gateway recusa (§9.1, item 1); usar a 5173 ou um proxy
-- [ ] `src/mocks/scenarios.ts` ficou vazio, porque os cenários vivem nos testes; as respostas da API só recebem o tipo, sem validação por schema
+- [x] `src/mocks/scenarios.ts` ficou vazio, porque os cenários vivem nos testes; as respostas da API só recebem o tipo, sem validação por schema
 - [x] Falta o teste da rota que corrige a URL do catálogo (parâmetros inválidos voltam ao padrão)
