@@ -47,3 +47,14 @@ export const Falhou: Story = { args: { view: 'failed', payment: { ...payment, st
 export const SemResposta: Story = { args: { view: 'no-answer' } }
 export const Indisponivel: Story = { args: { view: 'unavailable' } }
 export const SemPagamento: Story = { args: { view: 'no-payment' } }
+export const AdminAprovado: Story = { args: { view: 'approved', payment, audience: 'admin' } }
+export const AdminRecusado: Story = {
+  args: {
+    view: 'declined',
+    payment: { ...payment, status: 'DECLINED', reason: 'insufficient_funds' },
+    audience: 'admin',
+  },
+}
+export const AdminFalhou: Story = {
+  args: { view: 'failed', payment: { ...payment, status: 'FAILED' }, audience: 'admin' },
+}
