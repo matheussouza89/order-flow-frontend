@@ -1028,7 +1028,7 @@ topo abaixo de 1024px:
 
 **Próximos passos**
 
-- [ ] Rodar as jornadas contra o Compose do backend (spec 001, T040 a T042)
+- [x] Rodar as jornadas contra o Compose do backend (spec 001, T040 a T042)
 - [x] Conferir o CORS nos erros do próprio gateway (T002), parando o container
   `catalog` por um momento
 - [ ] Medir no Lighthouse (T044), servindo a prévia numa origem que o CORS
