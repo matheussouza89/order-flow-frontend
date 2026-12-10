@@ -34,14 +34,17 @@ export function setThemePreference(preference: ThemePreference): void {
   listeners.forEach((listener) => listener())
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
+export function followSystemTheme(): () => void {
   const media = window.matchMedia(DARK_QUERY)
   const onSystemChange = () => applyTheme()
   media.addEventListener('change', onSystemChange)
+  return () => media.removeEventListener('change', onSystemChange)
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
   return () => {
     listeners.delete(listener)
-    media.removeEventListener('change', onSystemChange)
   }
 }
 

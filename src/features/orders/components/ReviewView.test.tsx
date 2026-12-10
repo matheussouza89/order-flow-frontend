@@ -52,6 +52,23 @@ describe('Revisão do pedido', () => {
     expect(screen.getAllByText('R$ 1.649,00').some((el) => el.tagName === 'S')).toBe(true)
   })
 
+  it('no celular, o preço antigo riscado fica junto do preço unitário', async () => {
+    const order = pendingOrder()
+    localStorage.setItem(
+      `orderflow.price-snapshot.${order.id}`,
+      JSON.stringify({
+        savedAt: Date.now(),
+        total: 1828.8,
+        prices: { [monitor.id]: 1649, [mousepad.id]: 89.9 },
+      }),
+    )
+    await renderRoute(`/pedidos/${order.id}`, { session: customer, width: 360 })
+    const items = await screen.findByRole('list', { name: 'Itens do pedido' })
+    const was = within(items).getByText('R$ 1.649,00')
+    expect(was.tagName).toBe('S')
+    expect(was.parentElement).toHaveTextContent('1 × R$ 1.649,00 R$ 1.599,00')
+  })
+
   it('não avisa nada sem cópia de preços', async () => {
     const order = pendingOrder()
     await renderRoute(`/pedidos/${order.id}`, { session: customer })

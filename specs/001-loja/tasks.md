@@ -214,9 +214,9 @@ compra: pioram uma mensagem, um caso raro ou a manutenção.
 
 **Telas**
 
-- [ ] O tema "Sistema" no celular não segue a troca do sistema com o Menu fechado
+- [x] O tema "Sistema" no celular não segue a troca do sistema com o Menu fechado
 - [x] Página além da última mostra "Nenhum produto ainda" e "Página 999 de N"
-- [ ] No celular, o preço antigo riscado (unitário) aparece ao lado do subtotal novo
+- [x] No celular, o preço antigo riscado (unitário) aparece ao lado do subtotal novo
 
 **Sessão e pagamento**
 

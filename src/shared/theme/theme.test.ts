@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getThemePreference, resolveTheme, setThemePreference } from './theme'
+import { followSystemTheme, getThemePreference, resolveTheme, setThemePreference } from './theme'
 
 describe('resolveTheme', () => {
   it('segue o sistema quando a preferência é sistema', () => {
@@ -29,5 +29,27 @@ describe('getThemePreference', () => {
 
   it('começa em sistema sem nada guardado', () => {
     expect(getThemePreference()).toBe('system')
+  })
+})
+
+describe('troca do sistema', () => {
+  it('segue o sistema mesmo sem controle de tema na tela', () => {
+    const listeners: (() => void)[] = []
+    let dark = false
+    window.matchMedia = (query: string) =>
+      ({
+        get matches() {
+          return dark
+        },
+        media: query,
+        addEventListener: (_: string, listener: () => void) => listeners.push(listener),
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList
+    localStorage.setItem('orderflow.theme', 'system')
+    const stop = followSystemTheme()
+    dark = true
+    listeners.forEach((listener) => listener())
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    stop()
   })
 })
