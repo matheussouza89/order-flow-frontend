@@ -176,7 +176,7 @@ de `src/mocks/`; cada tarefa que precisa de dados novos acrescenta handlers ao
 - [x] T041 [P] `e2e/sessao.spec.ts` (SC-002, FR-007, FR-010): duas páginas no mesmo contexto, cada uma com `page.clock.install()`; três vezes, avançar 16 minutos nas duas e navegar em cada uma; as duas continuam com "Sair"; recarregar mantém a sessão; "Sair" numa página faz a outra mostrar "Entrar"
 - [x] T042 [P] `e2e/degradacao.spec.ts` (SC-004), marcado `@infra` e fora da execução padrão: com `BACKEND_DIR` apontando para o repositório do backend, `docker compose stop catalog` e conferir que Meus pedidos e um pedido abrem; `docker compose start catalog`; `docker compose stop payment` e conferir "Indisponível agora" no bloco de pagamento com o resto do pedido na tela; `docker compose start payment`
 - [X] T043 [P] `e2e/acessibilidade.spec.ts` (SC-005), com `@axe-core/playwright` nas tags WCAG 2.2 AA: catálogo, detalhe, Entrar, Criar conta, carrinho, revisão, pedido, Meus pedidos e Conta, nos dois temas, sem violação `serious` nem `critical`; e `e2e/layout.spec.ts` (SC-006): as mesmas telas a 360px com `document.scrollingElement.scrollWidth` igual a `clientWidth`
-- [ ] T044 Lighthouse CI (SC-007, SC-008): `lighthouserc.json` com o preset `mobile` (4G simulado) em `pnpm build && pnpm preview` contra o Compose, na URL `/`, com asserções `largest-contentful-paint` ≤ 2500 e `cumulative-layout-shift` < 0.1; script `pnpm lhci`. Verificar: `pnpm lhci` passa
+- [x] T044 Lighthouse CI (SC-007, SC-008): `lighthouserc.json` com o preset `mobile` (4G simulado) em `pnpm build && pnpm preview` contra o Compose, na URL `/`, com asserções `largest-contentful-paint` ≤ 2500 e `cumulative-layout-shift` < 0.1; script `pnpm lhci`. Verificar: `pnpm lhci` passa
 - [X] T045 README: linha de estado; como rodar (`pnpm install`, `.env`, `pnpm dev`, `VITE_MOCKS=true` para trabalhar sem o backend); scripts; pré-requisitos das jornadas (Compose do backend, `BACKEND_DIR` para `@infra`); por que o Playwright fica fora do CI; resultado da T002; o limite dos navegadores sem Web Locks; "Em aberto" com o deploy
 
 **Checkpoint**: todos os critérios de sucesso medidos. Commit sugerido: `test: cobre as jornadas e os critérios de sucesso da loja`
@@ -230,6 +230,6 @@ compra: pioram uma mensagem, um caso raro ou a manutenção.
 **Código e testes**
 
 - [ ] `declineText` com `constructor` ou `__proto__` devolveria propriedade do objeto; usar `Object.hasOwn`
-- [ ] `lighthouserc.json` mede a prévia na porta 4173, que o CORS do gateway recusa (§9.1, item 1); usar a 5173 ou um proxy
+- [x] `lighthouserc.json` mede a prévia na porta 4173, que o CORS do gateway recusa (§9.1, item 1); usar a 5173 ou um proxy
 - [ ] `src/mocks/scenarios.ts` ficou vazio, porque os cenários vivem nos testes; as respostas da API só recebem o tipo, sem validação por schema
 - [ ] Falta o teste da rota que corrige a URL do catálogo (parâmetros inválidos voltam ao padrão)

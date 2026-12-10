@@ -140,7 +140,7 @@ sessão de mocks volta como cliente: navegue pelo menu.
 | `lint`, `format`, `typecheck` | ESLint com as fronteiras entre pastas, Prettier e TypeScript |
 | `storybook`, `build-storybook` | vitrine do design system e dos estados das telas |
 | `e2e`, `e2e:mocks`, `e2e:infra` | testes no Playwright (ver [Como testar](#como-testar)) |
-| `lhci` | Lighthouse no catálogo |
+| `lhci` | Build e Lighthouse no catálogo |
 
 Sem `navigator.locks` (navegadores antigos), a renovação de sessão fica
 coordenada só dentro da aba; abas diferentes podem renovar juntas.
@@ -206,8 +206,10 @@ backend; no PowerShell, `$env:BACKEND_DIR='../orderFlow'; corepack pnpm e2e:infr
 corepack pnpm lhci
 ```
 
-Mede o catálogo no Lighthouse, em celular com 4G simulado: LCP até 2,5 s e CLS
-abaixo de 0,1.
+Faz o build e mede o catálogo no Lighthouse, em celular com 4G simulado: LCP
+até 2,5 s e CLS abaixo de 0,1. A prévia sobe na 5173, a origem que o CORS do
+gateway aceita, então pare o `pnpm dev` antes. Na medição de dezembro de 2026,
+com o Compose: LCP de 0,77 s e CLS 0.
 
 O CI ([ci.yml](.github/workflows/ci.yml)) roda lint, formatação, tipos, testes,
 build e Storybook a cada push e pull request. O Playwright e o Lighthouse ficam
@@ -1031,8 +1033,8 @@ topo abaixo de 1024px:
 - [x] Rodar as jornadas contra o Compose do backend (spec 001, T040 a T042)
 - [x] Conferir o CORS nos erros do próprio gateway (T002), parando o container
   `catalog` por um momento
-- [ ] Medir no Lighthouse (T044), servindo a prévia numa origem que o CORS
-  aceite: hoje ela sobe na 4173, que o gateway recusa
+- [x] Medir no Lighthouse (T044): LCP de 0,77 s e CLS 0 no celular com 4G
+  simulado
 - [ ] Ajustes menores da revisão final da loja, listados no fim de
   [tasks.md](specs/001-loja/tasks.md#depois-da-revisão-final)
 - [ ] Validar as respostas da API com schema nas bordas
