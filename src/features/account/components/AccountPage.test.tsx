@@ -58,6 +58,23 @@ describe('Conta', () => {
     expect(puts).toEqual([{ path: '/users/cliente-1/name', body: { name: 'Ana Lima' } }])
   })
 
+  it('com 504 ao salvar, diz que o serviço não respondeu', async () => {
+    server.use(
+      http.put(`${API_URL}/users/:id/name`, () =>
+        HttpResponse.json({ message: 'Gateway Timeout' }, { status: 504 }),
+      ),
+    )
+    const user = userEvent.setup()
+    await renderRoute('/conta', { session: customer })
+    const name = await screen.findByLabelText('Nome')
+    await user.clear(name)
+    await user.type(name, 'Ana Lima')
+    await user.click(screen.getByRole('button', { name: 'Salvar nome' }))
+    expect(
+      await screen.findByText('O serviço de contas não respondeu. Tente de novo em instantes.'),
+    ).toBeInTheDocument()
+  })
+
   it('avisa antes que o e-mail troca na hora', async () => {
     await renderRoute('/conta', { session: customer })
     expect(

@@ -38,6 +38,11 @@ export function CartPage() {
       )}
       {checkout.status === 'uncertain' && <Note tone="warning">{UNCERTAIN_TEXT}</Note>}
       {checkout.failure && <Note tone="danger">{checkout.failure}</Note>}
+      {(setQuantity.isError || remove.isError) && (
+        <Note tone="danger">
+          Não deu para mudar o carrinho. Os itens abaixo são os que ficaram salvos.
+        </Note>
+      )}
     </>
   )
 

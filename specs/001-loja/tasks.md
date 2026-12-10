@@ -208,8 +208,8 @@ compra: pioram uma mensagem, um caso raro ou a manutenção.
 
 **Mensagens**
 
-- [ ] Adicionar ao carrinho depois de 504, 503 ou 401 relê o carrinho, mas ainda diz "Não deu para adicionar", e a nova tentativa pode somar duas vezes
-- [ ] Falhas sem retorno na tela: quantidade e "Remover" no carrinho, intenção de compra depois do login e Conta com 503 ou 504
+- [x] Adicionar ao carrinho depois de 504, 503 ou 401 relê o carrinho, mas ainda diz "Não deu para adicionar", e a nova tentativa pode somar duas vezes
+- [x] Falhas sem retorno na tela: quantidade e "Remover" no carrinho, intenção de compra depois do login e Conta com 503 ou 504
 - [x] "O {produto}" no aviso de preço supõe nome masculino
 
 **Telas**
