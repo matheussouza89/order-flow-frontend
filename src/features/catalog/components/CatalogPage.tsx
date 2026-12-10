@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, type ReactNode } from 'react'
 import type { ProductResponse } from '@/shared/api/types'
+import { useBeyondLastPage } from '@/shared/lib/useBeyondLastPage'
 import { useDelayedFlag } from '@/shared/lib/useDelayedFlag'
 import { cn } from '@/shared/lib/utils'
 import { ErrorBlock } from '@/shared/ui/ErrorBlock'
@@ -49,6 +50,9 @@ function SortSelect({
 
 export function CatalogPage({ search, onSearchChange, renderAction }: CatalogPageProps) {
   const query = useQuery(productsQuery(search))
+  const beyondLast = useBeyondLastPage(search.page, query.data, !query.isPlaceholderData, (page) =>
+    onSearchChange({ ...search, page }),
+  )
   const showSkeleton = useDelayedFlag(query.isPending)
   const products = query.data?.content ?? []
 
@@ -63,7 +67,7 @@ export function CatalogPage({ search, onSearchChange, renderAction }: CatalogPag
         />
       )
     }
-    if (query.isPending) return showSkeleton ? <CatalogSkeleton /> : null
+    if (query.isPending || beyondLast) return showSkeleton ? <CatalogSkeleton /> : null
     if (products.length === 0) {
       return (
         <p className="rounded-box border border-line bg-surface px-6 py-8 text-lg font-semibold">

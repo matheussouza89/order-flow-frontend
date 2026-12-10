@@ -96,6 +96,12 @@ describe('usePayment', () => {
     await waitFor(() => expect(result.current.view).toBe('unavailable'), { timeout: 3000 })
   })
 
+  it('fica indisponível quando o serviço cai depois de um 404', async () => {
+    answer([() => errorBody(404), () => errorBody(503, 'Service unavailable')])
+    const { result } = renderHook(() => usePayment(order('CONFIRMED')), { wrapper })
+    await waitFor(() => expect(result.current.view).toBe('unavailable'), { timeout: 6000 })
+  }, 10_000)
+
   it('trata a ausência de pagamento de pedido cancelado como sem pagamento', async () => {
     const calls = answer([() => errorBody(404)])
     const { result } = renderHook(() => usePayment(order('CANCELLED')), { wrapper })

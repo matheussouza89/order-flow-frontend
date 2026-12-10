@@ -210,12 +210,12 @@ compra: pioram uma mensagem, um caso raro ou a manutenção.
 
 - [ ] Adicionar ao carrinho depois de 504, 503 ou 401 relê o carrinho, mas ainda diz "Não deu para adicionar", e a nova tentativa pode somar duas vezes
 - [ ] Falhas sem retorno na tela: quantidade e "Remover" no carrinho, intenção de compra depois do login e Conta com 503 ou 504
-- [ ] "O {produto}" no aviso de preço supõe nome masculino
+- [x] "O {produto}" no aviso de preço supõe nome masculino
 
 **Telas**
 
 - [ ] O tema "Sistema" no celular não segue a troca do sistema com o Menu fechado
-- [ ] Página além da última mostra "Nenhum produto ainda" e "Página 999 de N"
+- [x] Página além da última mostra "Nenhum produto ainda" e "Página 999 de N"
 - [ ] No celular, o preço antigo riscado (unitário) aparece ao lado do subtotal novo
 
 **Sessão e pagamento**
@@ -225,11 +225,11 @@ compra: pioram uma mensagem, um caso raro ou a manutenção.
 - [ ] `signOut` sem a trava de Web Locks: uma renovação em outra aba pode regravar o refresh depois de sair
 - [ ] Login feito em outra aba não chega a uma aba de visitante
 - [ ] Com o serviço de contas fora na abertura, parece sessão encerrada; a guarda poderia tentar renovar antes de redirecionar
-- [ ] Pagamento que passa a falhar depois de um 404 continua "Processando" em vez de "Indisponível"
+- [x] Pagamento que passa a falhar depois de um 404 continua "Processando" em vez de "Indisponível"
 
 **Código e testes**
 
-- [ ] `declineText` com `constructor` ou `__proto__` devolveria propriedade do objeto; usar `Object.hasOwn`
+- [x] `declineText` com `constructor` ou `__proto__` devolveria propriedade do objeto; usar `Object.hasOwn`
 - [x] `lighthouserc.json` mede a prévia na porta 4173, que o CORS do gateway recusa (§9.1, item 1); usar a 5173 ou um proxy
 - [ ] `src/mocks/scenarios.ts` ficou vazio, porque os cenários vivem nos testes; as respostas da API só recebem o tipo, sem validação por schema
-- [ ] Falta o teste da rota que corrige a URL do catálogo (parâmetros inválidos voltam ao padrão)
+- [x] Falta o teste da rota que corrige a URL do catálogo (parâmetros inválidos voltam ao padrão)

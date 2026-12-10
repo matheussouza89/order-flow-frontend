@@ -93,3 +93,23 @@ describe('Catálogo', () => {
     expect(screen.getAllByRole('article')).toHaveLength(12)
   })
 })
+
+describe('Endereço do catálogo', () => {
+  it('parâmetros inválidos voltam ao padrão', async () => {
+    const { router } = await renderRoute('/?page=abc&sort=xyz')
+    expect(await screen.findAllByRole('button', { name: /^Adicionar ao carrinho: / })).toHaveLength(
+      12,
+    )
+    expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveValue('novos')
+    await waitFor(() => expect(router.state.location.href).toBe('/'))
+  })
+
+  it('página além da última volta para a última', async () => {
+    const { router } = await renderRoute('/?page=999')
+    expect(
+      (await screen.findAllByRole('button', { name: /^Adicionar ao carrinho: / })).length,
+    ).toBeGreaterThan(0)
+    expect(screen.queryByText('Nenhum produto ainda')).not.toBeInTheDocument()
+    expect(router.state.location.search.page ?? 1).toBeLessThan(999)
+  })
+})

@@ -40,7 +40,7 @@ export function usePayment(order: OrderResponse): {
   function view(): PaymentView {
     if (!enabled) return 'no-payment'
     if (payment && payment.status !== 'PENDING') return paymentViewOf(payment)
-    if (query.isError && query.data === undefined) return 'unavailable'
+    if (query.isError && payment === null) return 'unavailable'
     if (once && query.isSuccess && payment === null) return 'no-payment'
     if (timedOut) return 'no-answer'
     return 'processing'
