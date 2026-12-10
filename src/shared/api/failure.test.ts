@@ -84,30 +84,28 @@ describe('describeFailure', () => {
 })
 
 describe('describeLongAction', () => {
+  const UNAVAILABLE = 'O serviço de pedidos não respondeu. Nada se perdeu. Tente de novo.'
+
   it('504 e tempo esgotado podem ainda estar rodando', () => {
-    expect(describeLongAction(httpError(504, {}), 'pedidos')).toBe(
+    expect(describeLongAction(httpError(504, {}), UNAVAILABLE)).toBe(
       'Pode ainda estar rodando. Atualize em instantes.',
     )
-    expect(describeLongAction(new AxiosError('tempo', 'ECONNABORTED'), 'pedidos')).toBe(
+    expect(describeLongAction(new AxiosError('tempo', 'ECONNABORTED'), UNAVAILABLE)).toBe(
       'Pode ainda estar rodando. Atualize em instantes.',
     )
   })
 
-  it('503 e rede fora dizem que nada se perdeu', () => {
-    expect(describeLongAction(httpError(503, {}), 'pedidos')).toBe(
-      'O serviço de pedidos não respondeu. Nada se perdeu. Tente de novo.',
-    )
-    expect(describeLongAction(new AxiosError('rede', 'ERR_NETWORK'), 'notificações')).toBe(
-      'O serviço de notificações não respondeu. Nada se perdeu. Tente de novo.',
-    )
+  it('503 e rede fora usam o texto do serviço', () => {
+    expect(describeLongAction(httpError(503, {}), UNAVAILABLE)).toBe(UNAVAILABLE)
+    expect(describeLongAction(new AxiosError('rede', 'ERR_NETWORK'), UNAVAILABLE)).toBe(UNAVAILABLE)
   })
 
   it('403 diz que a conta não tem acesso', () => {
-    expect(describeLongAction(httpError(403, {}), 'pedidos')).toBe(FORBIDDEN_TEXT)
+    expect(describeLongAction(httpError(403, {}), UNAVAILABLE)).toBe(FORBIDDEN_TEXT)
   })
 
   it('outro erro pede para tentar de novo', () => {
-    expect(describeLongAction(httpError(500, {}), 'pedidos')).toBe(
+    expect(describeLongAction(httpError(500, {}), UNAVAILABLE)).toBe(
       'Não deu para concluir agora. Tente de novo.',
     )
   })

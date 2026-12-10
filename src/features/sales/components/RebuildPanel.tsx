@@ -1,18 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { describeLongAction, toApiFailure } from '@/shared/api/failure'
+import { describeLongAction, isStillRunning, toApiFailure } from '@/shared/api/failure'
 import { Button } from '@/shared/ui/Button'
 import { Note, type NoteTone } from '@/shared/ui/Note'
 import { rebuildSales, rebuildText } from '../api'
 
 type Outcome = { tone: NoteTone; text: string }
 
-function toneOf(error: unknown): NoteTone {
-  const failure = toApiFailure(error)
-  const stillRunning =
-    failure.kind === 'timeout' || (failure.kind === 'http' && failure.status === 504)
-  return stillRunning ? 'warning' : 'danger'
-}
+const UNAVAILABLE_TEXT = 'O serviço de pedidos não respondeu. Nada se perdeu. Tente de novo.'
 
 export function RebuildPanel() {
   const queryClient = useQueryClient()
@@ -30,7 +25,10 @@ export function RebuildPanel() {
       setOutcome({ tone: 'success', text: rebuildText(result) })
       void queryClient.invalidateQueries({ queryKey: ['sales'] })
     } catch (error) {
-      setOutcome({ tone: toneOf(error), text: describeLongAction(error, 'pedidos') })
+      setOutcome({
+        tone: isStillRunning(toApiFailure(error)) ? 'warning' : 'danger',
+        text: describeLongAction(error, UNAVAILABLE_TEXT),
+      })
     } finally {
       running.current = false
       setPending(false)

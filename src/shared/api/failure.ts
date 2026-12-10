@@ -47,14 +47,16 @@ export function describeFailure(error: unknown, fallback: string): string {
   return failure.kind === 'http' && failure.status === 403 ? FORBIDDEN_TEXT : fallback
 }
 
-export function describeLongAction(error: unknown, service: string): string {
+export function isStillRunning(failure: ApiFailure): boolean {
+  return failure.kind === 'timeout' || (failure.kind === 'http' && failure.status === 504)
+}
+
+export function describeLongAction(error: unknown, unavailableText: string): string {
   const failure = toApiFailure(error)
   if (failure.kind === 'http' && failure.status === 403) return FORBIDDEN_TEXT
-  if (failure.kind === 'timeout' || (failure.kind === 'http' && failure.status === 504)) {
-    return 'Pode ainda estar rodando. Atualize em instantes.'
-  }
+  if (isStillRunning(failure)) return 'Pode ainda estar rodando. Atualize em instantes.'
   if (failure.kind === 'network' || (failure.kind === 'http' && failure.status === 503)) {
-    return `O serviço de ${service} não respondeu. Nada se perdeu. Tente de novo.`
+    return unavailableText
   }
   return 'Não deu para concluir agora. Tente de novo.'
 }
