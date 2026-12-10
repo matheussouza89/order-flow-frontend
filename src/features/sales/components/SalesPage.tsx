@@ -48,7 +48,7 @@ export function SalesPage({ search, onSearchChange }: SalesPageProps) {
     return (
       <div
         aria-busy={daily.isPlaceholderData || undefined}
-        className={cn('grid gap-4', daily.isPlaceholderData && 'opacity-60')}
+        className={cn('grid grid-cols-1 gap-4', daily.isPlaceholderData && 'opacity-60')}
       >
         <SalesSummary summary={salesSummary(daily.data)} days={daily.data.length} />
         <div className="rounded-box border border-line bg-surface p-4">
@@ -76,7 +76,7 @@ export function SalesPage({ search, onSearchChange }: SalesPageProps) {
           </>
         }
       />
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <div className="grid gap-3">
           <PeriodForm
             key={`${period.from}:${period.to}`}

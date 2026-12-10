@@ -23,15 +23,21 @@ export function StateButtons({ current, onChange }: StateButtonsProps) {
             key={slug}
             type="button"
             aria-pressed={pressed}
-            aria-label={count === undefined ? label : `${label} ${count}`}
             onClick={() => onChange(slug)}
             className={cn(
               buttonVariants({ size: 'sm' }),
               pressed && 'border-accent bg-accent-soft text-ink',
             )}
           >
-            {label}
-            {count !== undefined && <span className="num font-semibold">{count}</span>}
+            <span>
+              {label}
+              {count !== undefined && (
+                <>
+                  {' '}
+                  <span className="num font-semibold">{count}</span>
+                </>
+              )}
+            </span>
           </button>
         )
       })}
