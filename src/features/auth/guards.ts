@@ -11,9 +11,17 @@ export function sanitizeReturnTo(value: unknown): string {
   return value
 }
 
+const ADMIN_HOME = '/admin'
+
+function isAdminPath(value: string): boolean {
+  const path = value.split(/[?#]/)[0] ?? ''
+  return path === ADMIN_HOME || path.startsWith(`${ADMIN_HOME}/`)
+}
+
 export function homeFor(session: Session, returnTo?: string): string {
-  if (session.role === 'ADMIN') return '/'
-  return sanitizeReturnTo(returnTo)
+  const safe = sanitizeReturnTo(returnTo)
+  if (session.role === 'ADMIN') return isAdminPath(safe) ? safe : ADMIN_HOME
+  return safe
 }
 
 export function requireCustomer(href: string): void {
@@ -21,5 +29,13 @@ export function requireCustomer(href: string): void {
   if (!session) {
     throw redirect({ href: `/entrar?volta=${encodeURIComponent(href)}` })
   }
-  if (session.role === 'ADMIN') throw redirect({ href: '/' })
+  if (session.role === 'ADMIN') throw redirect({ href: ADMIN_HOME })
+}
+
+export function requireAdmin(href: string): void {
+  const session = getSession()
+  if (!session) {
+    throw redirect({ href: `/entrar?motivo=admin&volta=${encodeURIComponent(href)}` })
+  }
+  if (session.role !== 'ADMIN') throw redirect({ href: '/sem-acesso' })
 }

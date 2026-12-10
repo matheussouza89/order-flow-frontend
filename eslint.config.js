@@ -84,8 +84,11 @@ export default tseslint.config(
             },
             {
               from: { element: { type: ['app', 'routes'] } },
-              disallow: { to: { element: { type: 'feature', fileInternalPath: '!index.ts' } } },
-              message: 'Importe a feature pelo index: @/features/{{ to.element.captured.feature }}',
+              disallow: {
+                to: { element: { type: 'feature', fileInternalPath: '!{index,search}.ts' } },
+              },
+              message:
+                'Importe a feature pelo index, ou o schema da URL pelo search: @/features/{{ to.element.captured.feature }}',
             },
           ],
         },

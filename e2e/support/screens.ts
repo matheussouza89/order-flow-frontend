@@ -4,6 +4,8 @@ export type Theme = 'light' | 'dark'
 
 export const MOUSE_ID = '00000000-0000-4000-8000-000000000001'
 
+export const DEMO_APPROVED_ORDER = '3f2a9c41-5b1e-4d7a-9c3e-1a2b3c4d5e01'
+
 export async function useTheme(page: Page, theme: Theme) {
   await page.addInitScript((value) => {
     window.localStorage.setItem('orderflow.theme', value)
@@ -74,4 +76,66 @@ export async function visitAllScreens(
   await openFromMenuOrNav(page, 'Conta', mobile)
   await expect(page.getByLabel('Nome')).toBeVisible()
   await check('conta')
+
+  await page.goto('/admin')
+  await expect(
+    page.getByRole('heading', { name: 'Esta área é só para administradores' }),
+  ).toBeVisible()
+  await check('sem acesso')
+}
+
+export async function loginAsMockAdmin(page: Page) {
+  await page.goto('/entrar')
+  await page.getByLabel('E-mail').fill('admin@exemplo.com')
+  await page.getByLabel('Senha').fill('segredo123')
+  await page.getByRole('main').getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByRole('heading', { name: 'Pedidos' })).toBeVisible()
+}
+
+async function openAdminArea(page: Page, name: string, mobile: boolean) {
+  if (mobile) {
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('dialog').getByRole('link', { name }).click()
+    return
+  }
+  await page.getByRole('navigation', { name: 'Backoffice' }).getByRole('link', { name }).click()
+}
+
+export async function visitAdminScreens(
+  page: Page,
+  mobile: boolean,
+  check: (screen: string) => Promise<void>,
+) {
+  await loginAsMockAdmin(page)
+  await expect(page.getByText('Aprovado').first()).toBeVisible()
+  await check('pedidos do backoffice')
+
+  await page.getByRole('link', { name: `Pedido ${DEMO_APPROVED_ORDER.slice(0, 8)}` }).click()
+  await expect(page.getByRole('region', { name: 'Pagamento' })).toBeVisible()
+  await check('detalhe do pedido no backoffice')
+
+  await openAdminArea(page, 'Produtos', mobile)
+  await expect(page.getByRole('link', { name: /^Editar: / }).first()).toBeVisible()
+  await check('produtos')
+
+  await page.getByRole('main').getByRole('link', { name: 'Novo produto' }).first().click()
+  await expect(page.getByRole('heading', { name: 'Novo produto' })).toBeVisible()
+  await check('novo produto')
+
+  await openAdminArea(page, 'Produtos', mobile)
+  await page
+    .getByRole('link', { name: /^Editar: / })
+    .first()
+    .click()
+  await expect(page.getByRole('heading', { name: 'Editar produto' })).toBeVisible()
+  await check('editar produto')
+
+  await openAdminArea(page, 'Vendas', mobile)
+  await expect(page.getByRole('figure', { name: 'Vendas por dia' })).toBeVisible()
+  await expect(page.getByText(/^Lido às /)).toBeVisible()
+  await check('vendas')
+
+  await openAdminArea(page, 'Notificações', mobile)
+  await expect(page.getByRole('button', { name: /^Falhou \d+$/ })).toBeVisible()
+  await check('notificações')
 }

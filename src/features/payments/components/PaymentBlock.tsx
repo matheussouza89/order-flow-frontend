@@ -5,13 +5,14 @@ import { Button } from '@/shared/ui/Button'
 import { StatusMarker } from '@/shared/ui/StatusMarker'
 import type { StatusColor } from '@/shared/ui/status'
 import { declineText } from '../declineText'
-import type { PaymentView } from '../usePayment'
+import type { PaymentView } from '../paymentViewOf'
 
 type PaymentBlockProps = {
   view: PaymentView
   payment: PaymentResponse | null
   onCheckAgain: () => void
   cancelAction?: ReactNode
+  audience?: 'customer' | 'admin'
 }
 
 type ViewContent = {
@@ -68,8 +69,30 @@ function content(view: PaymentView, payment: PaymentResponse | null): ViewConten
   }
 }
 
-export function PaymentBlock({ view, payment, onCheckAgain, cancelAction }: PaymentBlockProps) {
-  const { text, ...marker } = content(view, payment)
+function adminText(view: PaymentView, payment: PaymentResponse | null): string | undefined {
+  switch (view) {
+    case 'approved':
+      return payment?.gatewayReference
+        ? `Referência no gateway: ${payment.gatewayReference}.`
+        : undefined
+    case 'declined':
+      return `Motivo: ${declineText(payment?.reason ?? null)}. Nada foi cobrado.`
+    case 'failed':
+      return 'A cobrança pode ter acontecido: confira no gateway de pagamento antes de cancelar.'
+    default:
+      return undefined
+  }
+}
+
+export function PaymentBlock({
+  view,
+  payment,
+  onCheckAgain,
+  cancelAction,
+  audience = 'customer',
+}: PaymentBlockProps) {
+  const { text: customerText, ...marker } = content(view, payment)
+  const text = (audience === 'admin' && adminText(view, payment)) || customerText
   return (
     <section
       aria-label="Pagamento"

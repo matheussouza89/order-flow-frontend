@@ -1,12 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { Menu, ShoppingCart, X } from 'lucide-react'
 import { useState } from 'react'
-import { signOut, useSession, type Session } from '@/features/auth'
+import { useSession, type Session } from '@/features/auth'
 import { useCartCount } from '@/features/cart'
 import { MOBILE_QUERY, useMediaQuery } from '@/shared/lib/useMediaQuery'
-import { showSuccess } from '@/shared/ui/Toaster'
 import { barButtonClass, ThemeButton, ThemeChoice } from './ThemeControls'
+import { useSignOut } from './useSignOut'
 
 const barLinkClass =
   'inline-flex h-full items-center px-2 text-[15px] font-medium whitespace-nowrap text-bar-muted hover:text-bar-ink aria-[current=page]:text-bar-ink aria-[current=page]:shadow-[inset_0_-2px_0_var(--ring-dark)]'
@@ -32,13 +32,8 @@ function CartLink({ className, compact }: { className: string; compact: boolean 
   )
 }
 
-function useSignOut() {
-  const navigate = useNavigate()
-  return async () => {
-    await signOut()
-    await navigate({ to: '/' })
-    showSuccess('Você saiu da conta')
-  }
+function isAdmin(session: Session | null): boolean {
+  return session?.role === 'ADMIN'
 }
 
 function DesktopNav({ session }: { session: Session | null }) {
@@ -59,6 +54,11 @@ function DesktopNav({ session }: { session: Session | null }) {
             </Link>
             <CartLink className={`${barLinkClass} gap-1.5`} compact={false} />
           </>
+        )}
+        {isAdmin(session) && (
+          <Link to="/admin" className={barLinkClass}>
+            Backoffice
+          </Link>
         )}
         {!session && (
           <Link to="/entrar" className={barLinkClass}>
@@ -113,6 +113,11 @@ function MobileMenu({ session }: { session: Session | null }) {
                   Conta
                 </Link>
               </>
+            )}
+            {isAdmin(session) && (
+              <Link to="/admin" className={menuLinkClass} onClick={close}>
+                Backoffice
+              </Link>
             )}
             {!session && (
               <Link to="/entrar" className={menuLinkClass} onClick={close}>

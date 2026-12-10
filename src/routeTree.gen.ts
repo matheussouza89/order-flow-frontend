@@ -9,15 +9,29 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as lojaIndexRouteImport } from './routes/(loja)/index'
 import { Route as lojaCarrinhoRouteImport } from './routes/(loja)/carrinho'
 import { Route as lojaContaRouteImport } from './routes/(loja)/conta'
 import { Route as lojaCriarContaRouteImport } from './routes/(loja)/criar-conta'
 import { Route as lojaEntrarRouteImport } from './routes/(loja)/entrar'
+import { Route as lojaSemAcessoRouteImport } from './routes/(loja)/sem-acesso'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminNotificacoesRouteImport } from './routes/admin/notificacoes'
+import { Route as AdminVendasRouteImport } from './routes/admin/vendas'
 import { Route as lojaPedidosIndexRouteImport } from './routes/(loja)/pedidos.index'
 import { Route as lojaPedidosOrderIdRouteImport } from './routes/(loja)/pedidos.$orderId'
 import { Route as lojaProdutosProductIdRouteImport } from './routes/(loja)/produtos.$productId'
+import { Route as AdminPedidosOrderIdRouteImport } from './routes/admin/pedidos.$orderId'
+import { Route as AdminProdutosIndexRouteImport } from './routes/admin/produtos.index'
+import { Route as AdminProdutosProductIdRouteImport } from './routes/admin/produtos.$productId'
+import { Route as AdminProdutosNovoRouteImport } from './routes/admin/produtos.novo'
 
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const lojaIndexRoute = lojaIndexRouteImport.update({
   id: '/(loja)/',
   path: '/',
@@ -43,6 +57,26 @@ const lojaEntrarRoute = lojaEntrarRouteImport.update({
   path: '/entrar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const lojaSemAcessoRoute = lojaSemAcessoRouteImport.update({
+  id: '/(loja)/sem-acesso',
+  path: '/sem-acesso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminNotificacoesRoute = AdminNotificacoesRouteImport.update({
+  id: '/notificacoes',
+  path: '/notificacoes',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminVendasRoute = AdminVendasRouteImport.update({
+  id: '/vendas',
+  path: '/vendas',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const lojaPedidosIndexRoute = lojaPedidosIndexRouteImport.update({
   id: '/(loja)/pedidos/',
   path: '/pedidos/',
@@ -58,76 +92,150 @@ const lojaProdutosProductIdRoute = lojaProdutosProductIdRouteImport.update({
   path: '/produtos/$productId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminPedidosOrderIdRoute = AdminPedidosOrderIdRouteImport.update({
+  id: '/pedidos/$orderId',
+  path: '/pedidos/$orderId',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminProdutosIndexRoute = AdminProdutosIndexRouteImport.update({
+  id: '/produtos/',
+  path: '/produtos/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminProdutosProductIdRoute = AdminProdutosProductIdRouteImport.update({
+  id: '/produtos/$productId',
+  path: '/produtos/$productId',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminProdutosNovoRoute = AdminProdutosNovoRouteImport.update({
+  id: '/produtos/novo',
+  path: '/produtos/novo',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
+  '/admin': typeof AdminRouteRouteWithChildren
   '/carrinho': typeof lojaCarrinhoRoute
   '/conta': typeof lojaContaRoute
   '/criar-conta': typeof lojaCriarContaRoute
   '/entrar': typeof lojaEntrarRoute
+  '/sem-acesso': typeof lojaSemAcessoRoute
+  '/admin/notificacoes': typeof AdminNotificacoesRoute
+  '/admin/vendas': typeof AdminVendasRoute
   '/': typeof lojaIndexRoute
+  '/admin/': typeof AdminIndexRoute
   '/pedidos/$orderId': typeof lojaPedidosOrderIdRoute
   '/produtos/$productId': typeof lojaProdutosProductIdRoute
+  '/admin/pedidos/$orderId': typeof AdminPedidosOrderIdRoute
+  '/admin/produtos/$productId': typeof AdminProdutosProductIdRoute
+  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
   '/pedidos/': typeof lojaPedidosIndexRoute
+  '/admin/produtos/': typeof AdminProdutosIndexRoute
 }
 export interface FileRoutesByTo {
   '/carrinho': typeof lojaCarrinhoRoute
   '/conta': typeof lojaContaRoute
   '/criar-conta': typeof lojaCriarContaRoute
   '/entrar': typeof lojaEntrarRoute
+  '/sem-acesso': typeof lojaSemAcessoRoute
+  '/admin/notificacoes': typeof AdminNotificacoesRoute
+  '/admin/vendas': typeof AdminVendasRoute
   '/': typeof lojaIndexRoute
+  '/admin': typeof AdminIndexRoute
   '/pedidos/$orderId': typeof lojaPedidosOrderIdRoute
   '/produtos/$productId': typeof lojaProdutosProductIdRoute
+  '/admin/pedidos/$orderId': typeof AdminPedidosOrderIdRoute
+  '/admin/produtos/$productId': typeof AdminProdutosProductIdRoute
+  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
   '/pedidos': typeof lojaPedidosIndexRoute
+  '/admin/produtos': typeof AdminProdutosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/admin': typeof AdminRouteRouteWithChildren
   '/(loja)/carrinho': typeof lojaCarrinhoRoute
   '/(loja)/conta': typeof lojaContaRoute
   '/(loja)/criar-conta': typeof lojaCriarContaRoute
   '/(loja)/entrar': typeof lojaEntrarRoute
+  '/(loja)/sem-acesso': typeof lojaSemAcessoRoute
+  '/admin/notificacoes': typeof AdminNotificacoesRoute
+  '/admin/vendas': typeof AdminVendasRoute
   '/(loja)/': typeof lojaIndexRoute
+  '/admin/': typeof AdminIndexRoute
   '/(loja)/pedidos/$orderId': typeof lojaPedidosOrderIdRoute
   '/(loja)/produtos/$productId': typeof lojaProdutosProductIdRoute
+  '/admin/pedidos/$orderId': typeof AdminPedidosOrderIdRoute
+  '/admin/produtos/$productId': typeof AdminProdutosProductIdRoute
+  '/admin/produtos/novo': typeof AdminProdutosNovoRoute
   '/(loja)/pedidos/': typeof lojaPedidosIndexRoute
+  '/admin/produtos/': typeof AdminProdutosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/admin'
     | '/carrinho'
     | '/conta'
     | '/criar-conta'
     | '/entrar'
+    | '/sem-acesso'
+    | '/admin/notificacoes'
+    | '/admin/vendas'
     | '/'
+    | '/admin/'
     | '/pedidos/$orderId'
     | '/produtos/$productId'
+    | '/admin/pedidos/$orderId'
+    | '/admin/produtos/$productId'
+    | '/admin/produtos/novo'
     | '/pedidos/'
+    | '/admin/produtos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/carrinho'
     | '/conta'
     | '/criar-conta'
     | '/entrar'
+    | '/sem-acesso'
+    | '/admin/notificacoes'
+    | '/admin/vendas'
     | '/'
+    | '/admin'
     | '/pedidos/$orderId'
     | '/produtos/$productId'
+    | '/admin/pedidos/$orderId'
+    | '/admin/produtos/$productId'
+    | '/admin/produtos/novo'
     | '/pedidos'
+    | '/admin/produtos'
   id:
     | '__root__'
+    | '/admin'
     | '/(loja)/carrinho'
     | '/(loja)/conta'
     | '/(loja)/criar-conta'
     | '/(loja)/entrar'
+    | '/(loja)/sem-acesso'
+    | '/admin/notificacoes'
+    | '/admin/vendas'
     | '/(loja)/'
+    | '/admin/'
     | '/(loja)/pedidos/$orderId'
     | '/(loja)/produtos/$productId'
+    | '/admin/pedidos/$orderId'
+    | '/admin/produtos/$productId'
+    | '/admin/produtos/novo'
     | '/(loja)/pedidos/'
+    | '/admin/produtos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
   lojaCarrinhoRoute: typeof lojaCarrinhoRoute
   lojaContaRoute: typeof lojaContaRoute
   lojaCriarContaRoute: typeof lojaCriarContaRoute
   lojaEntrarRoute: typeof lojaEntrarRoute
+  lojaSemAcessoRoute: typeof lojaSemAcessoRoute
   lojaIndexRoute: typeof lojaIndexRoute
   lojaPedidosOrderIdRoute: typeof lojaPedidosOrderIdRoute
   lojaProdutosProductIdRoute: typeof lojaProdutosProductIdRoute
@@ -136,6 +244,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(loja)/': {
       id: '/(loja)/'
       path: '/'
@@ -171,6 +286,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof lojaEntrarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(loja)/sem-acesso': {
+      id: '/(loja)/sem-acesso'
+      path: '/sem-acesso'
+      fullPath: '/sem-acesso'
+      preLoaderRoute: typeof lojaSemAcessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/notificacoes': {
+      id: '/admin/notificacoes'
+      path: '/notificacoes'
+      fullPath: '/admin/notificacoes'
+      preLoaderRoute: typeof AdminNotificacoesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/vendas': {
+      id: '/admin/vendas'
+      path: '/vendas'
+      fullPath: '/admin/vendas'
+      preLoaderRoute: typeof AdminVendasRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/(loja)/pedidos/': {
       id: '/(loja)/pedidos/'
       path: '/pedidos'
@@ -192,14 +335,68 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof lojaProdutosProductIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/pedidos/$orderId': {
+      id: '/admin/pedidos/$orderId'
+      path: '/pedidos/$orderId'
+      fullPath: '/admin/pedidos/$orderId'
+      preLoaderRoute: typeof AdminPedidosOrderIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/produtos/': {
+      id: '/admin/produtos/'
+      path: '/produtos'
+      fullPath: '/admin/produtos/'
+      preLoaderRoute: typeof AdminProdutosIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/produtos/$productId': {
+      id: '/admin/produtos/$productId'
+      path: '/produtos/$productId'
+      fullPath: '/admin/produtos/$productId'
+      preLoaderRoute: typeof AdminProdutosProductIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/produtos/novo': {
+      id: '/admin/produtos/novo'
+      path: '/produtos/novo'
+      fullPath: '/admin/produtos/novo'
+      preLoaderRoute: typeof AdminProdutosNovoRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
   }
 }
 
+interface AdminRouteRouteChildren {
+  AdminNotificacoesRoute: typeof AdminNotificacoesRoute
+  AdminVendasRoute: typeof AdminVendasRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminPedidosOrderIdRoute: typeof AdminPedidosOrderIdRoute
+  AdminProdutosProductIdRoute: typeof AdminProdutosProductIdRoute
+  AdminProdutosNovoRoute: typeof AdminProdutosNovoRoute
+  AdminProdutosIndexRoute: typeof AdminProdutosIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminNotificacoesRoute: AdminNotificacoesRoute,
+  AdminVendasRoute: AdminVendasRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminPedidosOrderIdRoute: AdminPedidosOrderIdRoute,
+  AdminProdutosProductIdRoute: AdminProdutosProductIdRoute,
+  AdminProdutosNovoRoute: AdminProdutosNovoRoute,
+  AdminProdutosIndexRoute: AdminProdutosIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
+  AdminRouteRoute: AdminRouteRouteWithChildren,
   lojaCarrinhoRoute: lojaCarrinhoRoute,
   lojaContaRoute: lojaContaRoute,
   lojaCriarContaRoute: lojaCriarContaRoute,
   lojaEntrarRoute: lojaEntrarRoute,
+  lojaSemAcessoRoute: lojaSemAcessoRoute,
   lojaIndexRoute: lojaIndexRoute,
   lojaPedidosOrderIdRoute: lojaPedidosOrderIdRoute,
   lojaProdutosProductIdRoute: lojaProdutosProductIdRoute,

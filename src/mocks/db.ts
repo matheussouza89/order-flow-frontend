@@ -1,8 +1,12 @@
 import type {
   CartItemResponse,
+  IsoDate,
+  NotificationResponse,
   OrderResponse,
   OrderStatus,
   PaymentResponse,
+  ProductResponse,
+  TopProductResponse,
   UserResponse,
 } from '@/shared/api/types'
 import { products } from './data/products'
@@ -19,11 +23,20 @@ function defaultUser(): UserResponse {
   }
 }
 
+function catalog(): ProductResponse[] {
+  return products.map((product) => ({ ...product }))
+}
+
 export const db = {
   cart: [] as CartLine[],
   orders: [] as OrderResponse[],
   payments: [] as PaymentResponse[],
   user: defaultUser(),
+  products: catalog(),
+  dailySales: {} as Record<IsoDate, number>,
+  topProducts: [] as TopProductResponse[],
+  notifications: [] as NotificationResponse[],
+  contactsToImport: 0,
 }
 
 export function resetDb() {
@@ -31,6 +44,11 @@ export function resetDb() {
   db.orders = []
   db.payments = []
   db.user = defaultUser()
+  db.products = catalog()
+  db.dailySales = {}
+  db.topProducts = []
+  db.notifications = []
+  db.contactsToImport = 0
 }
 
 function cents(value: number) {
@@ -39,7 +57,7 @@ function cents(value: number) {
 
 export function cartResponse() {
   const items: CartItemResponse[] = db.cart.flatMap((line) => {
-    const product = products.find((item) => item.id === line.productId)
+    const product = db.products.find((item) => item.id === line.productId)
     if (!product) return []
     return [
       {
@@ -61,10 +79,11 @@ export function createOrder(
   lines: { productId: string; quantity: number; unitPrice?: number }[],
   status: OrderStatus = 'PENDING',
   createdAt = new Date().toISOString(),
+  id?: string,
 ): OrderResponse {
   sequence += 1
   const items = lines.map((line, index) => {
-    const product = products.find((item) => item.id === line.productId)
+    const product = db.products.find((item) => item.id === line.productId)
     const unitPrice = line.unitPrice ?? product?.price ?? 0
     return {
       id: `item-${sequence}-${index}`,
@@ -76,7 +95,7 @@ export function createOrder(
     }
   })
   const order: OrderResponse = {
-    id: `${String(sequence).padStart(8, '0')}-7b0d-4c1a-9e2f-51d0a8c4b7e3`,
+    id: id ?? `${String(sequence).padStart(8, '0')}-7b0d-4c1a-9e2f-51d0a8c4b7e3`,
     status,
     total: cents(items.reduce((sum, item) => sum + item.subtotal, 0)),
     items,

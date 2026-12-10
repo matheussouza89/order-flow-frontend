@@ -1,4 +1,4 @@
-import type { OrderStatus, PaymentStatus } from '@/shared/api/types'
+import type { NotificationState, OrderStatus, PaymentStatus } from '@/shared/api/types'
 
 export type StatusColor =
   | 'pending'
@@ -26,6 +26,18 @@ const PAYMENT: Record<PaymentStatus, StatusView> = {
   APPROVED: { label: 'Aprovado', color: 'approved', hollow: false },
   DECLINED: { label: 'Recusado', color: 'declined', hollow: false },
   FAILED: { label: 'Falhou', color: 'failed', hollow: false },
+}
+
+const NOTIFICATION: Record<NotificationState, StatusView> = {
+  PENDING: { label: 'Na fila', color: 'pending', hollow: true },
+  SENT: { label: 'Enviada', color: 'approved', hollow: false },
+  FAILED: { label: 'Falhou', color: 'failed', hollow: false },
+  NO_RECIPIENT: { label: 'Sem destinatário', color: 'processing', hollow: false },
+  SUPERSEDED: { label: 'Substituída', color: 'cancelled', hollow: false },
+}
+
+export function notificationStatusView(state: NotificationState): StatusView {
+  return NOTIFICATION[state]
 }
 
 export function orderStatusView(status: OrderStatus): StatusView {

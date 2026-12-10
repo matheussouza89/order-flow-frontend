@@ -38,3 +38,25 @@ export function isTransient(failure: ApiFailure): boolean {
   if (failure.kind !== 'http') return true
   return failure.status === 503 || failure.status === 504
 }
+
+export const FORBIDDEN_TEXT =
+  'Sua conta não tem acesso de administrador. Entre de novo com uma conta de administrador.'
+
+export function describeFailure(error: unknown, fallback: string): string {
+  const failure = toApiFailure(error)
+  return failure.kind === 'http' && failure.status === 403 ? FORBIDDEN_TEXT : fallback
+}
+
+export function isStillRunning(failure: ApiFailure): boolean {
+  return failure.kind === 'timeout' || (failure.kind === 'http' && failure.status === 504)
+}
+
+export function describeLongAction(error: unknown, unavailableText: string): string {
+  const failure = toApiFailure(error)
+  if (failure.kind === 'http' && failure.status === 403) return FORBIDDEN_TEXT
+  if (isStillRunning(failure)) return 'Pode ainda estar rodando. Atualize em instantes.'
+  if (failure.kind === 'network' || (failure.kind === 'http' && failure.status === 503)) {
+    return unavailableText
+  }
+  return 'Não deu para concluir agora. Tente de novo.'
+}

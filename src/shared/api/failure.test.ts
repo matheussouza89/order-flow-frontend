@@ -1,6 +1,13 @@
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { describe, expect, it } from 'vitest'
-import { isTransient, toApiFailure, type ApiFailure } from './failure'
+import {
+  describeFailure,
+  describeLongAction,
+  FORBIDDEN_TEXT,
+  isTransient,
+  toApiFailure,
+  type ApiFailure,
+} from './failure'
 
 function httpError(status: number, data: unknown) {
   const config = { headers: new AxiosHeaders() }
@@ -53,5 +60,53 @@ describe('isTransient', () => {
     [http(409), false],
   ])('%o → %s', (failure, expected) => {
     expect(isTransient(failure)).toBe(expected)
+  })
+})
+
+describe('describeFailure', () => {
+  it('troca o 403 pelo aviso de conta sem acesso de administrador', () => {
+    expect(
+      describeFailure(httpError(403, { status: 403, message: 'Forbidden', errors: {} }), 'x'),
+    ).toBe(FORBIDDEN_TEXT)
+  })
+
+  it('usa o texto da tela para as outras falhas', () => {
+    expect(describeFailure(httpError(503, {}), 'Os pedidos não carregaram')).toBe(
+      'Os pedidos não carregaram',
+    )
+  })
+
+  it('diz o que fazer quando falta acesso', () => {
+    expect(FORBIDDEN_TEXT).toBe(
+      'Sua conta não tem acesso de administrador. Entre de novo com uma conta de administrador.',
+    )
+  })
+})
+
+describe('describeLongAction', () => {
+  const UNAVAILABLE = 'O serviço de pedidos não respondeu. Nada se perdeu. Tente de novo.'
+
+  it('504 e tempo esgotado podem ainda estar rodando', () => {
+    expect(describeLongAction(httpError(504, {}), UNAVAILABLE)).toBe(
+      'Pode ainda estar rodando. Atualize em instantes.',
+    )
+    expect(describeLongAction(new AxiosError('tempo', 'ECONNABORTED'), UNAVAILABLE)).toBe(
+      'Pode ainda estar rodando. Atualize em instantes.',
+    )
+  })
+
+  it('503 e rede fora usam o texto do serviço', () => {
+    expect(describeLongAction(httpError(503, {}), UNAVAILABLE)).toBe(UNAVAILABLE)
+    expect(describeLongAction(new AxiosError('rede', 'ERR_NETWORK'), UNAVAILABLE)).toBe(UNAVAILABLE)
+  })
+
+  it('403 diz que a conta não tem acesso', () => {
+    expect(describeLongAction(httpError(403, {}), UNAVAILABLE)).toBe(FORBIDDEN_TEXT)
+  })
+
+  it('outro erro pede para tentar de novo', () => {
+    expect(describeLongAction(httpError(500, {}), UNAVAILABLE)).toBe(
+      'Não deu para concluir agora. Tente de novo.',
+    )
   })
 })

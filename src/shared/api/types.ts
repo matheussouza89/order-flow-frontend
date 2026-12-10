@@ -73,6 +73,30 @@ export type OrderResponse = {
   updatedAt: IsoInstant
 }
 
+export type IsoDate = string
+
+export type ProductRequest = { name: string; description: string | null; price: number }
+
+export type DailySalesResponse = { date: IsoDate; total: Money }
+
+export type TopProductResponse = { productId: Uuid; productName: string; quantity: number }
+
+export type RebuildResponse = { rebuilt: number }
+
+export type NotificationState = 'PENDING' | 'SENT' | 'NO_RECIPIENT' | 'FAILED' | 'SUPERSEDED'
+
+export type NotificationResponse = {
+  id: Uuid
+  orderId: Uuid
+  orderStatus: Exclude<OrderStatus, 'PENDING'>
+  state: NotificationState
+  attempts: number
+  lastError: string | null
+  updatedAt: IsoInstant
+}
+
+export type ImportResponse = { imported: number }
+
 export type PaymentStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'FAILED'
 
 export type PaymentResponse = {

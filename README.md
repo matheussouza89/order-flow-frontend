@@ -15,8 +15,10 @@ A loja está completa, como especificado em
 [specs/001-loja](specs/001-loja/spec.md): **catálogo**, **carrinho**, compra em
 dois passos (finalizar e confirmar), **pedido** com o pagamento acompanhado ao
 vivo, histórico de pedidos e **conta**, com modo escuro, layout de celular e
-acessibilidade conferida pelo axe. O backoffice, para quem administra a loja, é
-o próximo passo (ver [Roadmap](#roadmap)).
+acessibilidade conferida pelo axe. O backoffice também está pronto, como
+especificado em [specs/002-backoffice](specs/002-backoffice/spec.md):
+**pedidos** com envio, entrega e cancelamento, **produtos**, **vendas** e
+**notificações**, só para o admin e baixado só por ele.
 
 ---
 
@@ -31,6 +33,7 @@ o próximo passo (ver [Roadmap](#roadmap)).
 | Dados da API | TanStack Query 5.108 |
 | HTTP | axios 1.21 |
 | Formulários e validação | React Hook Form 7.92 + Zod 4.6 |
+| Tabelas, datas e gráfico (backoffice) | TanStack Table 9.3, react-day-picker 10.0, Recharts 3.11 |
 | Componentes | Radix UI no molde do shadcn/ui, com class-variance-authority |
 | Estilo | Tailwind CSS 4.3, com os tokens claro e escuro em CSS |
 | Ícones, avisos e fontes | lucide-react, Sonner 2.0, IBM Plex pelo Fontsource |
@@ -39,9 +42,6 @@ o próximo passo (ver [Roadmap](#roadmap)).
 | Testes | Vitest 5.1 com jsdom, Testing Library, Playwright 1.65, axe-core, Lighthouse CI 0.16 |
 | Lint e formatação | ESLint 9 (typescript-eslint, react-hooks, jsx-a11y, boundaries) + Prettier 3 |
 | Pacotes | pnpm 12, pelo corepack |
-
-O backoffice vai trazer TanStack Table, react-day-picker e Recharts, já
-escolhidos para as tabelas, os períodos e o gráfico de vendas.
 
 ---
 
@@ -57,23 +57,29 @@ navegador
     ├── cache ──── TanStack Query: dados do usuário zerados na troca de conta
     └── cliente ── axios: token no cabeçalho e renovação única entre abas
           │
-          ├──► gateway :8080 ──► identity, catalog, cart, orders, payment
+          ├──► gateway :8080 ──► identity, catalog, cart, orders, payment,
+          │                      sales, notifications
           └──► MSW no lugar do gateway, em dev:mocks, nos testes e no Storybook
 ```
 
 ```
 src/
 ├── main.tsx       restaura a sessão antes do primeiro render; liga o MSW
-├── app/           shell, barra do topo, router, query client, erro e 404
+├── app/           shell da loja e AdminShell (barra lateral), router, query client, erro e 404
 ├── routes/        rotas por arquivo, finas: validam a URL e chamam a feature
-│   └── (loja)/    catálogo, produto, entrar, criar conta, carrinho, pedidos, conta
+│   ├── (loja)/    catálogo, produto, entrar, criar conta, carrinho, pedidos, conta, sem acesso
+│   └── admin/     pedidos, produtos, vendas e notificações; beforeLoad só deixa ADMIN
 ├── features/      cada uma com api, componentes, hooks e um index.ts
 │   ├── auth/      sessão, renovação entre abas, guarda de rota
 │   ├── catalog/
 │   ├── cart/      carrinho e finalização
 │   ├── orders/    revisão, pedido e lista
 │   ├── payments/  bloco de pagamento e consulta periódica
-│   └── account/
+│   ├── account/
+│   ├── admin-orders/    lista, detalhe, envio, entrega e cancelamento
+│   ├── admin-products/  lista, formulário e exclusão
+│   ├── sales/           período, resumo, gráfico, mais vendidos e refazer relatório
+│   └── notifications/   estados com contagem, tabela e importar contatos
 ├── shared/
 │   ├── api/       cliente axios, falhas da API, estado da conexão
 │   ├── ui/        componentes do design system
@@ -87,7 +93,9 @@ e2e/               jornadas do Playwright
 As fronteiras são verificadas pelo ESLint, com o eslint-plugin-boundaries:
 
 - uma feature só importa outra pelo `index.ts` dela, e `app` e `routes`
-  também só entram por ele;
+  também só entram por ele; a exceção é o `search.ts` das features do
+  backoffice, que as rotas usam para validar a URL (ver
+  [Backoffice separado da loja no código](#backoffice-separado-da-loja-no-código));
 - `shared` não importa de `features`, `app` nem `routes`;
 - nenhuma feature importa de `app`, `routes`, `mocks` ou `test`.
 
@@ -118,7 +126,11 @@ corepack pnpm dev:mocks
 ```
 
 Nos mocks, qualquer e-mail e senha entram como cliente, e `admin@exemplo.com`
-entra como administrador.
+entra como administrador. O backoffice abre com dados de demonstração: um
+pedido em cada situação (pendente, pago, recusado, com falha no pagamento, sem
+pagamento, enviado, entregue e cancelado), vendas dos últimos dias e
+notificações em todos os estados. Recarregar a página volta tudo ao começo, e a
+sessão de mocks volta como cliente: navegue pelo menu.
 
 | Script | O que faz |
 |---|---|
@@ -141,20 +153,30 @@ coordenada só dentro da aba; abas diferentes podem renovar juntas.
 corepack pnpm test
 ```
 
-Roda os **275 testes unitários e de componente** em cerca de 30 segundos, sem
-backend: as chamadas à API caem nos handlers do MSW. Cobrem as regras de
-dinheiro, datas e sessão, cada tela nos seus estados (carregando, vazio, erro,
-sem conexão) e as falhas que o Compose não reproduz, como pagamento recusado,
-504 do gateway e item que saiu do catálogo durante a finalização.
+Roda os **527 testes unitários e de componente**, sem backend: as chamadas à
+API caem nos handlers do MSW. Cobrem as regras de dinheiro, datas e sessão,
+cada tela nos seus estados (carregando, vazio, erro, sem conexão) e as falhas
+que o Compose não reproduz, como pagamento recusado, 504 do gateway, item que
+saiu do catálogo durante a finalização e, no backoffice, pedido que mudou em
+outra aba ou produto excluído durante a edição.
 
 ```bash
 corepack pnpm e2e:mocks
 ```
 
-Roda a **acessibilidade** (axe nas regras WCAG 2.2 AA, sem violação séria nem
-crítica, nos temas claro e escuro) e o **layout** (nenhuma tela rola na
-horizontal a 360px), contra os mocks, no desktop (1280×800) e no celular
-(360×740).
+Roda, contra os mocks, no desktop (1280×800) e no celular (360×740):
+
+- a **acessibilidade** (axe nas regras WCAG 2.2 AA, sem violação séria nem
+  crítica, nos temas claro e escuro), nas telas da loja, em "Sem acesso" e nas
+  sete telas do backoffice;
+- o **layout**: nenhuma tela rola na horizontal a 360px, e em Vendas só o
+  gráfico rola de lado, dentro do bloco;
+- o **teclado no backoffice**: criar um produto e marcar um pedido enviado só
+  com Tab, Shift+Tab, Enter e Espaço, e a seta para a direita no gráfico
+  passando ao dia seguinte;
+- a **separação**: visitante e cliente não recebem nenhum script com textos do
+  backoffice ("Refazer relatório", "Importar contatos", "Marcar enviado"), e o
+  admin recebe.
 
 ```bash
 corepack pnpm e2e
@@ -163,7 +185,10 @@ corepack pnpm e2e
 Roda as **jornadas ponta a ponta** contra o Compose do backend, no desktop e no
 celular: a compra completa até o pagamento aprovado, a mesma compra só com
 teclado, e duas abas atravessando várias renovações de sessão sem cair, com a
-saída numa encerrando a outra.
+saída numa encerrando a outra. No backoffice, só no desktop: o admin cria um
+produto, vê o card na loja, muda o preço, exclui e vê "Página não encontrada";
+e envia e entrega um pedido pago, com os e-mails "enviado" e "entregue"
+chegando ao Mailpit (`E2E_MAILPIT_URL`, padrão `http://localhost:8025`).
 
 ```bash
 BACKEND_DIR=../orderFlow corepack pnpm e2e:infra
@@ -171,7 +196,10 @@ BACKEND_DIR=../orderFlow corepack pnpm e2e:infra
 
 Para e sobe containers do backend para provar que um serviço fora não derruba o
 resto: sem o catálogo, Meus pedidos e o pedido abrem; sem pagamentos, só o
-bloco de pagamento diz "Indisponível agora". `BACKEND_DIR` é a pasta do
+bloco de pagamento diz "Indisponível agora". No backoffice, sem o serviço de
+vendas, Pedidos, Produtos e Notificações abrem e só Vendas avisa; sem
+pagamentos, a linha do pedido diz "Indisponível" e "Pagamento indisponível
+agora", e "Marcar enviado" fica travado. `BACKEND_DIR` é a pasta do
 backend; no PowerShell, `$env:BACKEND_DIR='../orderFlow'; corepack pnpm e2e:infra`.
 
 ```bash
@@ -595,9 +623,9 @@ pagamento, 503 de serviço fora, 504 do gateway, item fantasma no checkout.
 
 ### Organização por feature, como no backend
 
-A árvore está em [Arquitetura](#arquitetura). O backoffice vai acrescentar
-`routes/admin/`, carregada sob demanda e só para ADMIN, e as features `sales/`
-e `notifications/`.
+A árvore está em [Arquitetura](#arquitetura). O backoffice acrescentou
+`routes/admin/`, carregada sob demanda e só para ADMIN, e quatro features
+próprias: `admin-orders/`, `admin-products/`, `sales/` e `notifications/`.
 
 Cada feature tem `api.ts`, `components/`, `hooks/` e um `index.ts`, que é a
 única porta de entrada. Uma regra de ESLint proíbe importar
@@ -629,6 +657,42 @@ pedidos de todos os clientes, sem `userId` para filtrar (§5.4); "Meus pedidos"
 mostraria pedidos alheios, e a revisão deixaria confirmar ou cancelar pedido
 de outro cliente. Custo aceito: para testar a compra, é preciso uma conta de
 cliente.
+
+### Backoffice separado da loja no código
+
+O backoffice tem features próprias (`admin-orders`, `admin-products`, `sales`,
+`notifications`) em vez de crescer dentro de `orders` e `catalog`. Assim nenhum
+`index.ts` da loja importa código do admin, e o que o visitante baixa não muda
+quando o backoffice cresce. O admin reaproveita a loja pelo `index.ts` dela (o
+pedido, as etapas, o bloco de pagamento), e nunca o contrário.
+
+- **`beforeLoad` em `/admin`:** barra quem não é admin antes de baixar o código
+  da tela, que o `autoCodeSplitting` do TanStack Router já separa por rota.
+- **`search.ts` por feature do admin:** o `validateSearch` de uma rota fica no
+  pedaço que carrega com o app. Importado pelo `index.ts`, ele trazia junto as
+  telas do admin; no servidor de desenvolvimento, o visitante recebia "Refazer
+  relatório". Cada feature do admin define o schema da URL num `search.ts` só com o
+  Zod, sem telas nem textos do admin, e a regra de fronteiras aceita esse
+  arquivo vindo das rotas. O
+  teste `e2e/separacao.spec.ts` confere.
+- **`/sem-acesso` em vez de 404 ou da volta à loja:** o cliente que abre
+  `/admin` sabe o que aconteceu e como resolver (entrar com outra conta), e o
+  código das telas do admin nem chega a ser baixado.
+- **Detalhe inexistente:** a rota do pedido e a do produto devolvem
+  `{ missing: true }` no loader e a tela mostra "Página não encontrada" dentro
+  da casca do admin. Com `notFound()`, a tela de 404 da rota é carregada à parte
+  e, até chegar, aparecia a de 404 da loja, sem a barra lateral.
+
+Custo aceito: um arquivo a mais por feature do admin e uma exceção na regra de
+fronteiras.
+
+### Último erro cru em Notificações
+
+A tela de Notificações mostra o `lastError` como o serviço de e-mail gravou,
+em fonte mono (por exemplo `MailSendException: Connection refused: smtp:1025`),
+só em "Falhou" e "Na fila". É a única exceção à regra de texto em português e
+de nunca mostrar mensagem da API: é diagnóstico para quem opera, e traduzir
+esconderia o que procurar no log. Nos outros estados não há erro a mostrar.
 
 ### Compra em dois passos: finalizar e confirmar
 
@@ -741,6 +805,11 @@ Alternativas:
 Custo aceito: uma chamada de pagamento por pedido confirmado na página (até 20
 no tamanho padrão). A regra vive só no front: a API continua aceitando o envio
 de qualquer cliente HTTP.
+
+Conferido contra o Compose antes de construir a tela (spec 002, T001): com o
+token do admin, `GET /payments/orders/{id}` do pedido de outro cliente responde
+200 com o pagamento (`e2e/pagamento-admin.spec.ts`). Sem isso, a trava não
+teria como saber se o pedido foi pago.
 
 ### Estados de tela: carregando, erro e falhas
 
@@ -890,10 +959,19 @@ Loja, implementada:
   botão. Os textos avisam que o e-mail troca na hora e que trocar a senha não
   desconecta outros aparelhos (§9.2, item 14).
 
-Backoffice, desenhado e ainda não implementado (spec 002):
+Backoffice, implementado (spec 002), com barra lateral no computador e Menu no
+topo abaixo de 1024px:
 
-- **Pedidos:** status, pagamento e total. "Marcar enviado" só fica ativo com o
-  pagamento aprovado; "Marcar entregue" aparece nos enviados.
+- **Pedidos:** código, data, status, pagamento e total, ordenados por mais
+  novos ou por status, com a ordem na URL. "Marcar enviado" só fica ativo com
+  o pagamento aprovado, e uma linha diz por quê; "Marcar entregue" aparece nos
+  enviados. Se outra aba mudou o pedido, a linha diz o que aconteceu em vez de
+  um erro.
+- **Detalhe do pedido:** número inteiro com "Copiar número", etapas, itens com
+  o preço congelado, total, bloco de pagamento com textos para o admin
+  (referência no gateway, motivo da recusa, aviso de conferir o gateway quando
+  falhou) e as ações, inclusive "Cancelar pedido", que avisa que o estorno é
+  feito fora do OrderFlow.
 - **Produtos:** lista com nome, preço e data da última alteração, "Novo
   produto", "Editar" e "Excluir".
 - **Editar produto:**
@@ -909,13 +987,17 @@ Backoffice, desenhado e ainda não implementado (spec 002):
     inclusive os dias sem venda.
   - "Mais vendidos" conta unidades desde o início, como a API entrega.
   - "Lido às" e "Atualizar" para a consistência eventual; "Refazer relatório"
-    fica à parte.
+    fica à parte, com a explicação de quando usar.
+  - O gráfico mede a largura do bloco e dá no mínimo 12px por dia; períodos
+    longos rolam de lado, abertos no dia mais recente. As setas passam de um
+    dia a outro.
 - **Notificações:**
   - Um botão por estado, com a contagem de cada um (cinco chamadas com
-    `size=1`). Abre em "Falhou".
-  - A tabela mostra pedido, aviso, falhas, último erro e data. A tela só lê,
-    porque não existe reenvio.
-  - "Importar contatos" vem com a explicação de quando usar.
+    `size=1`). Abre em "Falhou", e o estado fica na URL.
+  - A tabela mostra pedido (com link e "Copiar número"), aviso, tentativas,
+    último erro e data. A tela só lê, porque não existe reenvio.
+  - "Importar contatos" vem com a explicação de quando usar e diz quantos
+    contatos entraram; zero também é sucesso.
 
 ---
 
@@ -938,9 +1020,11 @@ Backoffice, desenhado e ainda não implementado (spec 002):
 - [x] Acessibilidade conferida pelo axe nos dois temas
 - [x] Storybook com o design system e os estados das telas
 - [x] Mocks do MSW no navegador, nos testes e no Storybook
-- [x] 275 testes unitários e de componente, e jornadas ponta a ponta no Playwright
+- [x] 527 testes unitários e de componente, e jornadas ponta a ponta no Playwright
 - [x] Pipeline de CI com lint, formatação, tipos, testes, build e Storybook a
   cada push
+- [x] Backoffice (spec 002): pedidos com envio, entrega e cancelamento,
+  produtos, vendas e notificações, baixado só pelo admin
 
 **Próximos passos**
 
@@ -952,5 +1036,4 @@ Backoffice, desenhado e ainda não implementado (spec 002):
 - [ ] Ajustes menores da revisão final da loja, listados no fim de
   [tasks.md](specs/001-loja/tasks.md#depois-da-revisão-final)
 - [ ] Validar as respostas da API com schema nas bordas
-- [ ] Backoffice (spec 002): pedidos, produtos, vendas e notificações
 - [ ] Deploy
