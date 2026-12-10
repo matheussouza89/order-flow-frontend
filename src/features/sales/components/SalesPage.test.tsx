@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/mocks/db'
 import { errorBody } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
@@ -29,6 +29,10 @@ async function openSales(route = '/admin/vendas') {
   await screen.findByRole('heading', { name: 'Vendas' })
   return { user, ...rendered }
 }
+
+beforeAll(async () => {
+  await import('./SalesPage')
+}, 60_000)
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })

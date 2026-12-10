@@ -1,5 +1,6 @@
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
-import { NotificationsPage, notificationsSearchSchema } from '@/features/notifications'
+import { NotificationsPage } from '@/features/notifications'
+import { notificationsSearchSchema } from '@/features/notifications/search'
 
 export const Route = createFileRoute('/admin/notificacoes')({
   validateSearch: notificationsSearchSchema,

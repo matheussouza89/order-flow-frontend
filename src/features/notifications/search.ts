@@ -1,0 +1,1 @@
+export { notificationsSearchSchema } from './schemas'
