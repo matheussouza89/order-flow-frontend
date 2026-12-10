@@ -845,10 +845,10 @@ Cada serviço do backend cai sozinho: com o catálogo fora, os pedidos continuam
   `warning`: "Sem conexão com o servidor. A página tenta de novo sozinha."
   Enquanto ela está aberta, uma leitura leve a cada 10 s confere se o servidor
   voltou; quando volta, a faixa some e o que falhou é lido de novo. Os blocos
-  dizem só o que não carregou, sem repetir a explicação. Risco: um erro gerado
-  pelo próprio gateway pode chegar sem CORS e parecer erro de rede (§11, item
-  20). A primeira tarefa do plano confere; se faltar, o gateway do backend é
-  corrigido.
+  dizem só o que não carregou, sem repetir a explicação. Um erro gerado pelo
+  próprio gateway sem CORS pareceria erro de rede (§11, item 20). Conferido
+  com o Compose (T002): o 404 do gateway e o 503 com o catálogo parado trazem
+  `Access-Control-Allow-Origin`, então a faixa só abre sem conexão de verdade.
 - **Sem acesso:** o link do backoffice só aparece para admin. Quem abre o
   endereço sem o papel vê "Esta área é só para administradores" com "Voltar à
   loja", em vez de voltar à loja sem saber por quê.
@@ -1029,7 +1029,7 @@ topo abaixo de 1024px:
 **Próximos passos**
 
 - [ ] Rodar as jornadas contra o Compose do backend (spec 001, T040 a T042)
-- [ ] Conferir o CORS nos erros do próprio gateway (T002), parando o container
+- [x] Conferir o CORS nos erros do próprio gateway (T002), parando o container
   `catalog` por um momento
 - [ ] Medir no Lighthouse (T044), servindo a prévia numa origem que o CORS
   aceite: hoje ela sobe na 4173, que o gateway recusa
