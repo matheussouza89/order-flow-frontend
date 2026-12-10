@@ -2,7 +2,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { api } from '@/shared/api/client'
 import type { OrderResponse, PageResponse } from '@/shared/api/types'
 import { ADMIN_PAGE_SIZE } from '@/shared/lib/pageSearch'
-import type { AdminOrderSort, AdminOrdersSearch } from './schemas'
+import type { AdminOrderSort, AdminOrdersSearch } from './search'
 
 const SORTS: Record<AdminOrderSort, string[]> = {
   recentes: ['createdAt,desc', 'id,asc'],

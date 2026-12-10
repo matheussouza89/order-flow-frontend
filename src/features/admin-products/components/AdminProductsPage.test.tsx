@@ -92,3 +92,12 @@ describe('Produtos do backoffice', () => {
     expect(screen.getAllByRole('link', { name: 'Novo produto' }).length).toBeGreaterThan(1)
   })
 })
+
+describe('Página além da última', () => {
+  it('volta para a última página em vez de dizer que não há produtos', async () => {
+    const { router } = await renderRoute('/admin/produtos?page=9', { session: admin })
+    expect((await screen.findAllByRole('link', { name: /^Editar: / })).length).toBeGreaterThan(0)
+    expect(router.state.location.search.page ?? 1).toBeLessThan(9)
+    expect(screen.queryByText('Nenhum produto ainda')).not.toBeInTheDocument()
+  })
+})

@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http } from 'msw'
+import { delay, http } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 import { products } from '@/mocks/data/products'
 import { createOrder, db } from '@/mocks/db'
@@ -204,5 +204,46 @@ describe('Pedidos do backoffice', () => {
     const button = within(list).getByRole('button', { name: 'Marcar enviado' })
     expect(button.closest('[class*="[&_button]:h-11"]')).not.toBeNull()
     expect(within(list).getByRole('link', { name: `Pedido ${order.id.slice(0, 8)}` })).toBeVisible()
+  })
+})
+
+describe('Depois da ação e ao voltar', () => {
+  it('Marcar enviado na linha é secundário, e a linha muda sem esperar a lista', async () => {
+    const order = orderWith('CONFIRMED', 'APPROVED')
+    const user = userEvent.setup()
+    await renderRoute('/admin', { session: admin })
+    const row = await rowOf(order)
+    const button = await within(row).findByRole('button', { name: 'Marcar enviado' })
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(button).toHaveClass('bg-surface')
+    server.use(http.get(`${API_URL}/orders`, () => delay('infinite')))
+    await user.click(button)
+    expect(await within(row).findByText('Enviado')).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Marcar entregue' })).toBeInTheDocument()
+  })
+
+  it('pagamento que ainda não existia é consultado de novo até chegar', async () => {
+    const order = orderWith('CONFIRMED')
+    await renderRoute('/admin', { session: admin })
+    const row = await rowOf(order)
+    expect(await within(row).findByText('Processando')).toBeInTheDocument()
+    db.payments.push({
+      id: `pay-${order.id}`,
+      orderId: order.id,
+      amount: order.total,
+      status: 'APPROVED',
+      gatewayReference: 'ch_123',
+      reason: null,
+      createdAt: order.createdAt,
+      updatedAt: order.createdAt,
+    })
+    expect(await within(row).findByText('Aprovado', {}, { timeout: 8000 })).toBeInTheDocument()
+  }, 15_000)
+
+  it('página além da última volta para a última', async () => {
+    const order = orderWith('CONFIRMED', 'APPROVED')
+    const { router } = await renderRoute('/admin?page=9', { session: admin })
+    expect(await rowOf(order)).toBeInTheDocument()
+    expect(router.state.location.search).toEqual({})
   })
 })

@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { loginAsMockAdmin, MOUSE_ID } from './support/screens'
 
-const ADMIN_TEXTS = ['Refazer relatório', 'Importar contatos', 'Marcar enviado']
+const ADMIN_TEXTS = [
+  'Refazer relatório',
+  'Importar contatos',
+  'Marcar enviado',
+  'Informe o nome do produto.',
+  'O início precisa ser até o fim.',
+]
 
 function collectScripts(page: Page) {
   const bodies: Promise<string>[] = []

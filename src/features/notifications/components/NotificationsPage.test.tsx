@@ -147,6 +147,14 @@ describe('Notificações', () => {
   })
 })
 
+describe('Página além da última', () => {
+  it('volta para a última página do estado', async () => {
+    const { router } = await openNotifications('/admin/notificacoes?page=4')
+    expect(await rowOf(FAILED_ORDER)).toBeInTheDocument()
+    expect(router.state.location.search).toEqual({})
+  })
+})
+
 describe('Importar contatos', () => {
   it('explica quando usar, faz um POST só e relê as contagens', async () => {
     db.contactsToImport = 5

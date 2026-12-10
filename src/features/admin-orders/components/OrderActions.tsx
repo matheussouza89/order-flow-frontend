@@ -5,20 +5,25 @@ import { Button } from '@/shared/ui/Button'
 import { useAdminOrderAction } from '../hooks/useAdminOrderAction'
 import { shipGate } from '../rules'
 
-type OrderActionsProps = { order: OrderResponse; payment: PaymentView | 'loading' }
+type OrderActionsProps = {
+  order: OrderResponse
+  payment: PaymentView | 'loading'
+  inRow?: boolean
+}
 
-export function OrderActions({ order, payment }: OrderActionsProps) {
+export function OrderActions({ order, payment, inRow = false }: OrderActionsProps) {
   const reasonId = useId()
   const action = useAdminOrderAction(order, order.status === 'SHIPPED' ? 'deliver' : 'ship')
   const gate = shipGate(order, payment)
+  const variant = inRow ? 'secondary' : 'primary'
 
   function button() {
     if (order.status === 'CONFIRMED') {
       return (
         <Button
-          variant="primary"
+          variant={variant}
           size="sm"
-          disabled={!gate.allowed}
+          disabled={!gate.allowed || action.settling}
           pending={action.pending}
           aria-describedby={gate.reason ? reasonId : undefined}
           onClick={() => action.run()}
@@ -29,7 +34,13 @@ export function OrderActions({ order, payment }: OrderActionsProps) {
     }
     if (order.status === 'SHIPPED') {
       return (
-        <Button variant="primary" size="sm" pending={action.pending} onClick={() => action.run()}>
+        <Button
+          variant={variant}
+          size="sm"
+          disabled={action.settling}
+          pending={action.pending}
+          onClick={() => action.run()}
+        >
           Marcar entregue
         </Button>
       )

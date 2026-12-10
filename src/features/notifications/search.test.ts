@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NOTIFICATION_SLUGS, notificationsSearchSchema } from './schemas'
+import { NOTIFICATION_SLUGS, notificationsSearchSchema } from './search'
 
 describe('notificationsSearchSchema', () => {
   it('abre em Falhou na primeira página com valores inválidos', () => {

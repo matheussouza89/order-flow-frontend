@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http } from 'msw'
+import { delay, http } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 import { db } from '@/mocks/db'
 import { errorBody } from '@/mocks/handlers'
@@ -78,6 +78,23 @@ describe('Novo produto', () => {
     await user.dblClick(screen.getByRole('button', { name: 'Salvar produto' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/produtos'))
     expect(writes).toHaveLength(1)
+  })
+
+  it('com clique duplo, o botão fica em envio até a resposta', async () => {
+    server.use(
+      http.post(`${API_URL}/products`, async () => {
+        await delay(600)
+      }),
+    )
+    const { user, router } = await openNew()
+    await user.type(screen.getByLabelText('Nome'), 'Luminária')
+    await user.type(screen.getByLabelText('Preço'), '89,90')
+    await user.dblClick(screen.getByRole('button', { name: 'Salvar produto' }))
+    expect(screen.getByRole('button', { name: 'Salvar produto' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/produtos'))
   })
 
   it('erro do servidor aparece no campo, em português', async () => {

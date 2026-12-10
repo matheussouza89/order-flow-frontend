@@ -3,7 +3,7 @@ import { cn } from '@/shared/lib/utils'
 import { buttonVariants } from '@/shared/ui/Button'
 import { notificationStatusView } from '@/shared/ui/status'
 import { notificationCountQuery } from '../api'
-import { NOTIFICATION_SLUG_LIST, NOTIFICATION_SLUGS, type NotificationSlug } from '../schemas'
+import { NOTIFICATION_SLUG_LIST, NOTIFICATION_SLUGS, type NotificationSlug } from '../search'
 
 type StateButtonsProps = { current: NotificationSlug; onChange: (slug: NotificationSlug) => void }
 

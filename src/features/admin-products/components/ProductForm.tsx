@@ -84,14 +84,13 @@ export function ProductForm({ product }: { product?: ProductResponse }) {
       showSuccess('Produto salvo')
       leave()
     } catch (error) {
+      saving.current = false
       const result = toApiFailure(error)
       if (product && result.kind === 'http' && result.status === 404) {
         setGone(true)
       } else if (!(result.kind === 'http' && showServerErrors(result.errors))) {
         setFailure(describeFailure(error, 'Não deu para salvar o produto. Tente de novo.'))
       }
-    } finally {
-      saving.current = false
     }
   }
 

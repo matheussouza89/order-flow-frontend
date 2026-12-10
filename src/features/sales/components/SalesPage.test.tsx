@@ -84,6 +84,22 @@ describe('Vendas', () => {
     )
   })
 
+  it('Atualizar que falha diz de quando são os números', async () => {
+    const { user } = await openSales()
+    await screen.findByText('Lido às 12:00')
+    server.use(http.get(`${API_URL}/admin/sales/daily`, () => errorBody(503)))
+    vi.setSystemTime(new Date(NOON.getTime() + 60_000))
+    await user.click(screen.getByRole('button', { name: 'Atualizar' }))
+    expect(
+      await screen.findByText(
+        'Não deu para atualizar. Os números são de 12:00.',
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Lido às 12:00')).toBeInTheDocument()
+  })
+
   it('Aplicar leva o período à URL e lê de novo', async () => {
     const { user, router } = await openSales()
     await screen.findByText('Lido às 12:00')

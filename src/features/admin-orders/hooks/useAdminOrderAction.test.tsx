@@ -80,6 +80,19 @@ describe('useAdminOrderAction', () => {
     server.events.removeAllListeners()
   })
 
+  it('um clique logo depois do sucesso não envia de novo', async () => {
+    const calls = countShips()
+    const { result } = renderHook(() => useAdminOrderAction(order, 'ship'), { wrapper })
+    act(() => result.current.run())
+    await waitFor(() => expect(result.current.pending).toBe(false))
+    expect(result.current.settling).toBe(true)
+    act(() => result.current.run())
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(calls()).toBe(1)
+    await waitFor(() => expect(result.current.settling).toBe(false), { timeout: 2000 })
+    server.events.removeAllListeners()
+  })
+
   it('com 409 e o pedido já enviado, diz que já tinha sido enviado', async () => {
     const calls = countShips(409, () => updateOrderStatus(order.id, 'SHIPPED'))
     const { result } = await ship()

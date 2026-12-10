@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import type { ProductRequest } from '@/shared/api/types'
-import { pageParam } from '@/shared/lib/pageSearch'
 
 export const NAME_MAX = 150
 export const DESCRIPTION_MAX = 1000
@@ -79,5 +78,3 @@ const SERVER_TEXTS: Record<string, string> = {
 export function translateProductError(message: string): string | undefined {
   return SERVER_TEXTS[message]
 }
-
-export const adminProductsSearchSchema = z.object({ page: pageParam })

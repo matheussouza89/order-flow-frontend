@@ -153,7 +153,7 @@ coordenada só dentro da aba; abas diferentes podem renovar juntas.
 corepack pnpm test
 ```
 
-Roda os **519 testes unitários e de componente**, sem backend: as chamadas à
+Roda os **527 testes unitários e de componente**, sem backend: as chamadas à
 API caem nos handlers do MSW. Cobrem as regras de dinheiro, datas e sessão,
 cada tela nos seus estados (carregando, vazio, erro, sem conexão) e as falhas
 que o Compose não reproduz, como pagamento recusado, 504 do gateway, item que
@@ -671,8 +671,9 @@ pedido, as etapas, o bloco de pagamento), e nunca o contrário.
 - **`search.ts` por feature do admin:** o `validateSearch` de uma rota fica no
   pedaço que carrega com o app. Importado pelo `index.ts`, ele trazia junto as
   telas do admin; no servidor de desenvolvimento, o visitante recebia "Refazer
-  relatório". Cada feature do admin expõe o schema da URL num `search.ts` sem
-  componentes, e a regra de fronteiras aceita esse arquivo vindo das rotas. O
+  relatório". Cada feature do admin define o schema da URL num `search.ts` só com o
+  Zod, sem telas nem textos do admin, e a regra de fronteiras aceita esse
+  arquivo vindo das rotas. O
   teste `e2e/separacao.spec.ts` confere.
 - **`/sem-acesso` em vez de 404 ou da volta à loja:** o cliente que abre
   `/admin` sabe o que aconteceu e como resolver (entrar com outra conta), e o
@@ -1019,7 +1020,7 @@ topo abaixo de 1024px:
 - [x] Acessibilidade conferida pelo axe nos dois temas
 - [x] Storybook com o design system e os estados das telas
 - [x] Mocks do MSW no navegador, nos testes e no Storybook
-- [x] 519 testes unitários e de componente, e jornadas ponta a ponta no Playwright
+- [x] 527 testes unitários e de componente, e jornadas ponta a ponta no Playwright
 - [x] Pipeline de CI com lint, formatação, tipos, testes, build e Storybook a
   cada push
 - [x] Backoffice (spec 002): pedidos com envio, entrega e cancelamento,

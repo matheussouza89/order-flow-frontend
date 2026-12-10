@@ -7,6 +7,7 @@ import type { OrderResponse, PaymentResponse } from '@/shared/api/types'
 import { formatDayTime } from '@/shared/lib/dates'
 import { shortId } from '@/shared/lib/ids'
 import { formatMoney } from '@/shared/lib/money'
+import { useBeyondLastPage } from '@/shared/lib/useBeyondLastPage'
 import { useDelayedFlag } from '@/shared/lib/useDelayedFlag'
 import { cn } from '@/shared/lib/utils'
 import { dataColumns, DataTable } from '@/shared/ui/DataTable'
@@ -18,7 +19,7 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 import { orderStatusView, paymentStatusView, type StatusView } from '@/shared/ui/status'
 import { StatusMarker } from '@/shared/ui/StatusMarker'
 import { adminOrdersQuery } from '../api'
-import { ADMIN_ORDER_SORTS, type AdminOrderSort, type AdminOrdersSearch } from '../schemas'
+import { ADMIN_ORDER_SORTS, type AdminOrderSort, type AdminOrdersSearch } from '../search'
 import { OrderActions } from './OrderActions'
 
 type AdminOrdersPageProps = {
@@ -102,7 +103,7 @@ const columns = helper.columns([
     header: 'Ações',
     meta: { actions: true },
     cell: ({ row }) => (
-      <OrderActions order={row.original.order} payment={row.original.payment ?? 'loading'} />
+      <OrderActions inRow order={row.original.order} payment={row.original.payment ?? 'loading'} />
     ),
   }),
 ])
@@ -138,6 +139,9 @@ function SortSelect({
 
 export function AdminOrdersPage({ search, onSearchChange }: AdminOrdersPageProps) {
   const query = useQuery(adminOrdersQuery(search))
+  const beyondLast = useBeyondLastPage(search.page, query.data, !query.isPlaceholderData, (page) =>
+    onSearchChange({ ...search, page }),
+  )
   const showSkeleton = useDelayedFlag(query.isPending)
   const orders = query.data?.content ?? []
   const confirmed = orders.filter((order) => order.status === 'CONFIRMED')
@@ -163,7 +167,7 @@ export function AdminOrdersPage({ search, onSearchChange }: AdminOrdersPageProps
         />
       )
     }
-    if (query.isPending) {
+    if (query.isPending || beyondLast) {
       return showSkeleton ? (
         <div aria-busy="true" className="grid gap-2">
           {Array.from({ length: 5 }, (_, index) => (

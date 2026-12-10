@@ -1,16 +1,9 @@
-import { z } from 'zod'
 import type { IsoDate } from '@/shared/api/types'
 import { addDays, daysInclusive, isIsoDate } from '@/shared/lib/dates'
+import type { SalesSearch } from './search'
 
 export const MAX_PERIOD_DAYS = 366
 const DEFAULT_PERIOD_DAYS = 30
-
-export const salesSearchSchema = z.object({
-  de: z.string().optional().catch(undefined),
-  ate: z.string().optional().catch(undefined),
-})
-
-export type SalesSearch = z.infer<typeof salesSearchSchema>
 
 export type Period = { from: IsoDate; to: IsoDate }
 

@@ -4,6 +4,7 @@ import { describeFailure } from '@/shared/api/failure'
 import type { ProductResponse } from '@/shared/api/types'
 import { formatDayTime } from '@/shared/lib/dates'
 import { formatMoney } from '@/shared/lib/money'
+import { useBeyondLastPage } from '@/shared/lib/useBeyondLastPage'
 import { useDelayedFlag } from '@/shared/lib/useDelayedFlag'
 import { buttonVariants } from '@/shared/ui/Button'
 import { dataColumns, DataTable } from '@/shared/ui/DataTable'
@@ -63,6 +64,7 @@ function NewProductLink() {
 
 export function AdminProductsPage({ page, onPageChange }: AdminProductsPageProps) {
   const query = useQuery(adminProductsQuery(page))
+  const beyondLast = useBeyondLastPage(page, query.data, !query.isPlaceholderData, onPageChange)
   const showSkeleton = useDelayedFlag(query.isPending)
 
   function content() {
@@ -76,7 +78,7 @@ export function AdminProductsPage({ page, onPageChange }: AdminProductsPageProps
         />
       )
     }
-    if (query.isPending) {
+    if (query.isPending || beyondLast) {
       return showSkeleton ? (
         <div aria-busy="true" className="grid gap-2">
           {Array.from({ length: 5 }, (_, index) => (

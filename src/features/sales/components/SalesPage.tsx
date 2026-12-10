@@ -5,10 +5,12 @@ import { useDelayedFlag } from '@/shared/lib/useDelayedFlag'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/Button'
 import { ErrorBlock } from '@/shared/ui/ErrorBlock'
+import { Note } from '@/shared/ui/Note'
 import { PageHeader } from '@/shared/ui/PageHeader'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { dailySalesQuery, topProductsQuery } from '../api'
-import { resolvePeriod, type SalesSearch } from '../schemas'
+import { resolvePeriod } from '../schemas'
+import type { SalesSearch } from '../search'
 import { salesSummary } from '../summary'
 import { PeriodForm } from './PeriodForm'
 import { RebuildPanel } from './RebuildPanel'
@@ -23,7 +25,7 @@ export function SalesPage({ search, onSearchChange }: SalesPageProps) {
   const daily = useQuery(dailySalesQuery(period.from, period.to))
   const top = useQuery(topProductsQuery())
   const showSkeleton = useDelayedFlag(daily.isPending)
-  const readAt = Math.max(daily.dataUpdatedAt, top.dataUpdatedAt)
+  const readAt = daily.dataUpdatedAt
   const refreshing = daily.isFetching || top.isFetching
 
   function refresh() {
@@ -50,6 +52,11 @@ export function SalesPage({ search, onSearchChange }: SalesPageProps) {
         aria-busy={daily.isPlaceholderData || undefined}
         className={cn('grid grid-cols-1 gap-4', daily.isPlaceholderData && 'opacity-60')}
       >
+        {daily.isError && (
+          <Note tone="warning">
+            {`Não deu para atualizar. Os números são de ${formatClock(daily.dataUpdatedAt)}.`}
+          </Note>
+        )}
         <SalesSummary summary={salesSummary(daily.data)} days={daily.data.length} />
         <div className="rounded-box border border-line bg-surface p-4">
           <SalesChart days={daily.data} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adminOrdersSearchSchema } from './schemas'
+import { adminOrdersSearchSchema } from './search'
 
 describe('adminOrdersSearchSchema', () => {
   it('volta ao padrão com valores inválidos', () => {

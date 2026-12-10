@@ -4,6 +4,7 @@ import { describeFailure } from '@/shared/api/failure'
 import type { NotificationResponse, NotificationState } from '@/shared/api/types'
 import { formatDayTime } from '@/shared/lib/dates'
 import { shortId } from '@/shared/lib/ids'
+import { useBeyondLastPage } from '@/shared/lib/useBeyondLastPage'
 import { useDelayedFlag } from '@/shared/lib/useDelayedFlag'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { dataColumns, DataTable } from '@/shared/ui/DataTable'
@@ -13,7 +14,7 @@ import { Pager } from '@/shared/ui/Pager'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { notificationStatusView, orderStatusView } from '@/shared/ui/status'
 import { notificationsQuery, showsLastError } from '../api'
-import { NOTIFICATION_SLUGS, type NotificationsSearch } from '../schemas'
+import { NOTIFICATION_SLUGS, type NotificationsSearch } from '../search'
 import { ImportContactsPanel } from './ImportContactsPanel'
 import { StateButtons } from './StateButtons'
 
@@ -93,6 +94,9 @@ export function NotificationsPage({ search, onSearchChange }: NotificationsPageP
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === state ? keepPreviousData(previous) : undefined,
   })
+  const beyondLast = useBeyondLastPage(search.page, query.data, !query.isPlaceholderData, (page) =>
+    onSearchChange({ ...search, page }),
+  )
   const showSkeleton = useDelayedFlag(query.isPending)
   const label = notificationStatusView(state).label
 
@@ -107,7 +111,7 @@ export function NotificationsPage({ search, onSearchChange }: NotificationsPageP
         />
       )
     }
-    if (query.isPending) {
+    if (query.isPending || beyondLast) {
       return showSkeleton ? (
         <div aria-busy="true" className="grid gap-2">
           {Array.from({ length: 5 }, (_, index) => (

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  adminProductsSearchSchema,
-  parsePrice,
-  productFormSchema,
-  toProductRequest,
-  translateProductError,
-} from './schemas'
+import { parsePrice, productFormSchema, toProductRequest, translateProductError } from './schemas'
+import { adminProductsSearchSchema } from './search'
 
 function errorsOf(values: { name: string; description: string; price: string }) {
   const result = productFormSchema.safeParse(values)
