@@ -95,3 +95,28 @@ export async function loginThroughUi(page: Page, credentials: Credentials): Prom
   await page.getByLabel('Senha').fill(credentials.password)
   await page.getByRole('button', { name: 'Entrar' }).click()
 }
+
+export const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'
+
+const EMAIL_TIMEOUT_MS = 30_000
+
+type MailpitSearch = { messages: { Subject: string }[] }
+
+export async function waitForEmail(
+  request: APIRequestContext,
+  to: string,
+  subject: string,
+): Promise<void> {
+  const deadline = Date.now() + EMAIL_TIMEOUT_MS
+  while (Date.now() < deadline) {
+    const response = await request.get(`${MAILPIT_URL}/api/v1/search`, {
+      params: { query: `to:${to}` },
+    })
+    if (response.ok()) {
+      const { messages } = (await response.json()) as MailpitSearch
+      if (messages.some((message) => message.Subject === subject)) return
+    }
+    await new Promise((resolve) => setTimeout(resolve, PAYMENT_POLL_MS))
+  }
+  throw new Error(`O e-mail "${subject}" não chegou para ${to} em 30 s`)
+}
