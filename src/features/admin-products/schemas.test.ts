@@ -43,6 +43,9 @@ describe('productFormSchema', () => {
     ['0', 'O preço precisa ser maior que zero.'],
     ['0,00', 'O preço precisa ser maior que zero.'],
     ['0,001', 'Use no máximo duas casas decimais.'],
+    ['1.599', 'Escreva o preço como 1.599,90.'],
+    ['1.500', 'Escreva o preço como 1.599,90.'],
+    ['10.000.000', 'Escreva o preço como 1.599,90.'],
     ['abc', 'Escreva o preço como 1.599,90.'],
     ['10.000.000.000,00', 'O preço passou do limite aceito.'],
   ])('preço %s', (price, message) => {

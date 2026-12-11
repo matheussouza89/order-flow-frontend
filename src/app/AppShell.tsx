@@ -4,12 +4,9 @@ import { Toaster } from '@/shared/ui/Toaster'
 import { ConnectionBanner } from './ConnectionBanner'
 import { SessionEndedRedirect } from './SessionEndedRedirect'
 import { SkipLink } from './SkipLink'
+import { isAdminArea } from './adminArea'
 import { TopBar } from './TopBar'
 import { UserScopedCacheReset } from './UserScopedCacheReset'
-
-function isAdminArea(pathname: string): boolean {
-  return pathname === '/admin' || pathname.startsWith('/admin/')
-}
 
 function StoreFrame() {
   return (

@@ -40,7 +40,7 @@ function AdminOrderView({ order }: { order: OrderResponse }) {
         actions={
           <>
             <CancelOrderButton order={order} payment={payment.view} />
-            <OrderActions order={order} payment={payment.view} />
+            <OrderActions order={order} payment={payment.loading ? 'loading' : payment.view} />
           </>
         }
       />

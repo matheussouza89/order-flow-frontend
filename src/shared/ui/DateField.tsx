@@ -14,6 +14,7 @@ type DateFieldProps = {
   label: string
   value: IsoDate | ''
   onChange: (value: IsoDate | '') => void
+  onTextChange?: (text: string) => void
   error?: string
 }
 
@@ -23,6 +24,8 @@ type DateInputProps = {
   'aria-invalid'?: boolean | 'true' | 'false'
   value: IsoDate | ''
   onChange: (value: IsoDate | '') => void
+  onTextChange?: (text: string) => void
+  calendarLabel: string
 }
 
 function pad(value: number): string {
@@ -38,7 +41,7 @@ function fromLocalDate(date: Date): IsoDate {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-function DateInput({ value, onChange, ...control }: DateInputProps) {
+function DateInput({ value, onChange, onTextChange, calendarLabel, ...control }: DateInputProps) {
   const [text, setText] = useState(value ? formatDate(value) : '')
   const [shown, setShown] = useState(value)
   const [open, setOpen] = useState(false)
@@ -52,6 +55,7 @@ function DateInput({ value, onChange, ...control }: DateInputProps) {
 
   function type(next: string) {
     setText(next)
+    onTextChange?.(next)
     onChange(parseBrDate(next) ?? '')
   }
 
@@ -59,6 +63,7 @@ function DateInput({ value, onChange, ...control }: DateInputProps) {
     if (!date) return
     const picked = fromLocalDate(date)
     setText(formatDate(picked))
+    onTextChange?.(formatDate(picked))
     onChange(picked)
     setOpen(false)
   }
@@ -78,7 +83,7 @@ function DateInput({ value, onChange, ...control }: DateInputProps) {
       />
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
-          <Button className="w-11 shrink-0 px-0" aria-label="Abrir calendário">
+          <Button className="w-11 shrink-0 px-0" aria-label={calendarLabel}>
             <CalendarDays aria-hidden="true" className="size-5" />
           </Button>
         </Popover.Trigger>
@@ -102,10 +107,15 @@ function DateInput({ value, onChange, ...control }: DateInputProps) {
   )
 }
 
-export function DateField({ label, value, onChange, error }: DateFieldProps) {
+export function DateField({ label, value, onChange, onTextChange, error }: DateFieldProps) {
   return (
     <Field label={label} error={error}>
-      <DateInput value={value} onChange={onChange} />
+      <DateInput
+        value={value}
+        onChange={onChange}
+        onTextChange={onTextChange}
+        calendarLabel={`Abrir calendário: ${label}`}
+      />
     </Field>
   )
 }

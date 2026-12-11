@@ -10,6 +10,7 @@ export type { PaymentView }
 export function usePayment(order: OrderResponse): {
   payment: PaymentResponse | null
   view: PaymentView
+  loading: boolean
   checkAgain: () => void
 } {
   const [startedAt, setStartedAt] = useState(() => Date.now())
@@ -49,6 +50,7 @@ export function usePayment(order: OrderResponse): {
   return {
     payment,
     view: view(),
+    loading: enabled && query.isPending,
     checkAgain: () => {
       setTimedOut(false)
       setStartedAt(Date.now())

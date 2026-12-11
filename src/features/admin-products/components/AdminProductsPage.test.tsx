@@ -85,6 +85,34 @@ describe('Produtos do backoffice', () => {
     expect(deletes).toEqual([`/products/${product.id}`])
   })
 
+  it('depois de excluir na linha, o foco vai para o título da página', async () => {
+    const product = addProduct()
+    const user = userEvent.setup()
+    await renderRoute('/admin/produtos', { session: admin })
+    const row = await rowOf(product)
+    await user.click(within(row).getByRole('button', { name: `Excluir: ${product.name}` }))
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Excluir produto' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: `Editar: ${product.name}` })).toBeNull(),
+    )
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Produtos' })).toHaveFocus(),
+    )
+  })
+
+  it('Manter produto devolve o foco ao Excluir da linha', async () => {
+    const product = addProduct()
+    const user = userEvent.setup()
+    await renderRoute('/admin/produtos', { session: admin })
+    const row = await rowOf(product)
+    const opener = within(row).getByRole('button', { name: `Excluir: ${product.name}` })
+    await user.click(opener)
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Manter produto' }))
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
   it('sem produtos, convida a criar o primeiro', async () => {
     db.products = []
     await renderRoute('/admin/produtos', { session: admin })

@@ -54,7 +54,7 @@ describe('DateField', () => {
     const onChange = vi.fn()
     const user = userEvent.setup()
     render(<Harness initial="2026-11-03" onChange={onChange} />)
-    await user.click(screen.getByRole('button', { name: 'Abrir calendário' }))
+    await user.click(screen.getByRole('button', { name: 'Abrir calendário: De' }))
     expect(await screen.findByRole('grid', { name: /novembro 2026/i })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /10 de novembro de 2026/i }))
     expect(onChange).toHaveBeenLastCalledWith('2026-11-10')

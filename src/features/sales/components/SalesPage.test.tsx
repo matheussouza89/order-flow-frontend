@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/mocks/db'
 import { errorBody } from '@/mocks/handlers'
@@ -100,6 +100,35 @@ describe('Vendas', () => {
     expect(screen.getByText('Lido às 12:00')).toBeInTheDocument()
   })
 
+  it('Atualizar que falha nos mais vendidos avisa e mantém a lista', async () => {
+    const { user } = await openSales()
+    const section = await screen.findByRole('region', { name: 'Mais vendidos' })
+    await within(section).findByRole('table')
+    server.use(http.get(`${API_URL}/admin/sales/top-products`, () => errorBody(503)))
+    await user.click(screen.getByRole('button', { name: 'Atualizar' }))
+    expect(
+      await within(section).findByText(
+        'Não deu para atualizar os mais vendidos.',
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument()
+    expect(within(section).getByRole('table')).toBeInTheDocument()
+  })
+
+  it('mais vendidos rápidos não piscam o esqueleto', async () => {
+    server.use(
+      http.get(`${API_URL}/admin/sales/top-products`, async () => {
+        await delay(150)
+        return HttpResponse.json([])
+      }),
+    )
+    await openSales()
+    const section = screen.getByRole('region', { name: 'Mais vendidos' })
+    expect(section.querySelector('[aria-hidden="true"].block')).toBeNull()
+    expect(await within(section).findByText('Nenhuma venda ainda.')).toBeInTheDocument()
+  })
+
   it('Aplicar leva o período à URL e lê de novo', async () => {
     const { user, router } = await openSales()
     await screen.findByText('Lido às 12:00')
@@ -128,6 +157,24 @@ describe('Vendas', () => {
     await user.click(screen.getByRole('button', { name: 'Aplicar' }))
     expect(await screen.findByText('O início precisa ser até o fim.')).toBeInTheDocument()
     expect(calls).toEqual([])
+  })
+
+  it('data digitada que não existe diz que é inválida', async () => {
+    const { user } = await openSales()
+    await screen.findByText('Lido às 12:00')
+    const calls = captureCalls()
+    await user.clear(screen.getByLabelText('De'))
+    await user.type(screen.getByLabelText('De'), '31/02/2026')
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }))
+    expect(await screen.findByText('Data inválida. Use dd/mm/aaaa.')).toBeInTheDocument()
+    expect(screen.queryByText('Informe a data de início.')).not.toBeInTheDocument()
+    expect(calls).toEqual([])
+  })
+
+  it('cada calendário diz de qual data é', async () => {
+    await openSales()
+    expect(await screen.findByRole('button', { name: 'Abrir calendário: De' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir calendário: Até' })).toBeInTheDocument()
   })
 
   it('período inválido na URL abre nos últimos 30 dias', async () => {
