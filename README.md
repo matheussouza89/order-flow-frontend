@@ -668,6 +668,11 @@ O backoffice tem features próprias (`admin-orders`, `admin-products`, `sales`,
 quando o backoffice cresce. O admin reaproveita a loja pelo `index.ts` dela (o
 pedido, as etapas, o bloco de pagamento), e nunca o contrário.
 
+- **Fronteira no lint:** o `eslint-plugin-boundaries` barra a loja (features da
+  loja, `app`, `shared` e rotas fora de `/admin`) de importar `admin-orders`,
+  `admin-products`, `sales` e `notifications`. O erro aparece no editor, antes do
+  e2e conferir o que chega ao navegador.
+
 - **`beforeLoad` em `/admin`:** barra quem não é admin antes de baixar o código
   da tela, que o `autoCodeSplitting` do TanStack Router já separa por rota.
 - **`search.ts` por feature do admin:** o `validateSearch` de uma rota fica no

@@ -180,18 +180,18 @@ trabalho do admin: pioram uma mensagem, o foco ou a manutenção.
 
 **Mensagens**
 
-- [ ] Data digitada inválida diz "Informe a data de início." em vez de dizer que a data é inválida
-- [ ] "1.599" ou "1.500" (milhar sem centavos) diz "Use no máximo duas casas decimais."; a mensagem de formato serviria melhor
-- [ ] "Atualizar" que falha nos Mais vendidos, com dados na tela, não avisa
-- [ ] No detalhe, enquanto o pagamento carrega, o motivo diz "Liberado quando o pagamento for aprovado" em vez de "Consultando o pagamento"
+- [x] Data digitada inválida diz "Informe a data de início." em vez de dizer que a data é inválida
+- [x] "1.599" ou "1.500" (milhar sem centavos) diz "Use no máximo duas casas decimais."; a mensagem de formato serviria melhor
+- [x] "Atualizar" que falha nos Mais vendidos, com dados na tela, não avisa
+- [x] No detalhe, enquanto o pagamento carrega, o motivo diz "Liberado quando o pagamento for aprovado" em vez de "Consultando o pagamento"
 
 **Telas**
 
-- [ ] Os dois "Abrir calendário" do período têm o mesmo nome; usar "Abrir calendário: De" e "Abrir calendário: Até"
-- [ ] O esqueleto de Mais vendidos aparece na hora, sem os 300 ms do FR-028
-- [ ] O 404 dentro do backoffice oferece "Ir para o catálogo"
-- [ ] O foco cai no body depois de cancelar um pedido ou excluir um produto na linha
+- [x] Os dois "Abrir calendário" do período têm o mesmo nome; usar "Abrir calendário: De" e "Abrir calendário: Até"
+- [x] O esqueleto de Mais vendidos aparece na hora, sem os 300 ms do FR-028
+- [x] O 404 dentro do backoffice oferece "Ir para o catálogo"
+- [x] O foco cai no body depois de cancelar um pedido ou excluir um produto na linha
 
 **Código**
 
-- [ ] A regra "loja não importa admin" só é conferida pelo e2e; falta uma política do eslint-plugin-boundaries
+- [x] A regra "loja não importa admin" só é conferida pelo e2e; falta uma política do eslint-plugin-boundaries
