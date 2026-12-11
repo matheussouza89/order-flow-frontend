@@ -46,17 +46,34 @@ describe('Revisão do pedido', () => {
     await renderRoute(`/pedidos/${order.id}`, { session: customer })
     const note = await screen.findByRole('status', { name: '' })
     expect(note).toHaveTextContent(
-      'O Monitor 27" 165 Hz baixou de R$ 1.649,00 para R$ 1.599,00 desde que você o pôs no carrinho. O total abaixo já usa o preço novo.',
+      'O preço de Monitor 27" 165 Hz baixou de R$ 1.649,00 para R$ 1.599,00 desde que o item entrou no carrinho. O total abaixo já usa o preço novo.',
     )
     expect(note).toHaveTextContent('O total passou de R$ 1.828,80 para R$ 1.778,80.')
     expect(screen.getAllByText('R$ 1.649,00').some((el) => el.tagName === 'S')).toBe(true)
+  })
+
+  it('no celular, o preço antigo riscado fica junto do preço unitário', async () => {
+    const order = pendingOrder()
+    localStorage.setItem(
+      `orderflow.price-snapshot.${order.id}`,
+      JSON.stringify({
+        savedAt: Date.now(),
+        total: 1828.8,
+        prices: { [monitor.id]: 1649, [mousepad.id]: 89.9 },
+      }),
+    )
+    await renderRoute(`/pedidos/${order.id}`, { session: customer, width: 360 })
+    const items = await screen.findByRole('list', { name: 'Itens do pedido' })
+    const was = within(items).getByText('R$ 1.649,00')
+    expect(was.tagName).toBe('S')
+    expect(was.parentElement).toHaveTextContent('1 × R$ 1.649,00 R$ 1.599,00')
   })
 
   it('não avisa nada sem cópia de preços', async () => {
     const order = pendingOrder()
     await renderRoute(`/pedidos/${order.id}`, { session: customer })
     await screen.findByRole('heading', { name: 'Revise e confirme' })
-    expect(screen.queryByText(/desde que você o pôs no carrinho/)).toBeNull()
+    expect(screen.queryByText(/desde que o item entrou no carrinho/)).toBeNull()
   })
 
   it('tem Confirmar compra como único botão cheio', async () => {

@@ -46,6 +46,13 @@ export function LoginPage({ search }: { search: AuthSearch }) {
 
   return (
     <AuthCard title="Entrar">
+      {import.meta.env.VITE_MOCKS === 'true' && (
+        <Note tone="info">
+          Demonstração com dados de exemplo, que voltam ao início quando a página recarrega. Para a
+          loja, entre com qualquer e-mail; para o backoffice, com admin@exemplo.com. A senha pode
+          ser qualquer uma.
+        </Note>
+      )}
       {search.motivo && <Note tone="info">{NOTICES[search.motivo]}</Note>}
       {failure && <Note tone="danger">{failure}</Note>}
       <form noValidate onSubmit={form.handleSubmit(submit)} className="grid gap-4">

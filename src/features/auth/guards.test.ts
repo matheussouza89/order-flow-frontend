@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as session from './session'
 import { homeFor, requireAdmin, requireCustomer, sanitizeReturnTo } from './guards'
 
-vi.mock('./session', () => ({ getSession: vi.fn() }))
+vi.mock('./session', () => ({ getSession: vi.fn(), refreshSession: vi.fn() }))
 
 const mocked = vi.mocked(session)
 
@@ -68,6 +68,26 @@ describe('requireCustomer', () => {
   it('deixa o cliente passar', () => {
     mocked.getSession.mockReturnValue({ userId: 'c', role: 'USER' })
     expect(() => requireCustomer('/carrinho')).not.toThrow()
+  })
+})
+
+describe('renovar antes de mandar para Entrar', () => {
+  it('sem sessão e com refresh guardado, renova e deixa o cliente passar', async () => {
+    localStorage.setItem('orderflow.refresh', 'refresh-guardado')
+    mocked.getSession.mockReturnValueOnce(null).mockReturnValue({ userId: 'c', role: 'USER' })
+    mocked.refreshSession.mockResolvedValue('refreshed')
+    await expect(requireCustomer('/carrinho')).resolves.toBeUndefined()
+    expect(mocked.refreshSession).toHaveBeenCalledTimes(1)
+  })
+
+  it('se a renovação não volta, manda para Entrar como antes', async () => {
+    localStorage.setItem('orderflow.refresh', 'refresh-guardado')
+    mocked.getSession.mockReturnValue(null)
+    mocked.refreshSession.mockResolvedValue('unavailable')
+    const result = await Promise.resolve()
+      .then(() => requireCustomer('/carrinho'))
+      .catch((error: { options?: { href?: string } }) => error.options?.href)
+    expect(result).toBe('/entrar?volta=%2Fcarrinho')
   })
 })
 

@@ -36,6 +36,18 @@ function notification(
   }
 }
 
+describe('sessão', () => {
+  it.each([
+    ['refresh-admin', 'admin', 'ADMIN'],
+    ['refresh-cliente-1', 'cliente-1', 'USER'],
+  ])('o refresh %s volta com o papel de quem entrou', async (refreshToken, sub, role) => {
+    const { body } = await call('POST', '/auth/refresh', { refreshToken })
+    const encoded = (body as { token: string }).token.split('.')[1] ?? ''
+    const payload = JSON.parse(atob(encoded.replace(/-/g, '+').replace(/_/g, '/'))) as unknown
+    expect(payload).toMatchObject({ sub, roles: [role] })
+  })
+})
+
 describe('produtos do admin', () => {
   it('POST com nome vazio responde 400 e para no primeiro erro', async () => {
     const result = await call('POST', '/products', {

@@ -7,10 +7,12 @@ const PRICE_CEILING = 10_000_000_000
 
 const WITH_COMMA = /^(\d{1,3}(\.\d{3})+|\d+),\d+$/
 const WITHOUT_COMMA = /^\d+(\.\d+)?$/
+const THOUSANDS_WITHOUT_CENTS = /^\d{1,3}(\.\d{3})+$/
 
 function canonicalPrice(text: string): string | null {
   const compact = text.replace(/R\$/gi, '').replace(/\s/g, '')
   if (WITH_COMMA.test(compact)) return compact.replace(/\./g, '').replace(',', '.')
+  if (THOUSANDS_WITHOUT_CENTS.test(compact)) return null
   if (WITHOUT_COMMA.test(compact)) return compact
   return null
 }

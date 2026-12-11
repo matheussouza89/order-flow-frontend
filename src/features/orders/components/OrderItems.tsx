@@ -8,8 +8,15 @@ type OrderItemsProps = {
   showTotal?: boolean
 }
 
-function Was({ value }: { value: number | undefined }) {
+function Was({ value, inline = false }: { value: number | undefined; inline?: boolean }) {
   if (value === undefined) return null
+  if (inline) {
+    return (
+      <>
+        <s className="text-[13px]">{formatMoney(value)}</s>{' '}
+      </>
+    )
+  }
   return <s className="block text-[13px] text-muted">{formatMoney(value)}</s>
 }
 
@@ -27,12 +34,10 @@ export function OrderItems({ order, previousPrices = {}, showTotal = false }: Or
             <span className="font-semibold">{item.productName}</span>
             <div className="flex items-end justify-between text-sm">
               <span className="text-muted">
-                {item.quantity} × {formatMoney(item.unitPrice)}
+                {item.quantity} × <Was inline value={previousPrices[item.productId]} />
+                {formatMoney(item.unitPrice)}
               </span>
-              <span className="num text-right">
-                <Was value={previousPrices[item.productId]} />
-                {formatMoney(item.subtotal)}
-              </span>
+              <span className="num text-right">{formatMoney(item.subtotal)}</span>
             </div>
           </li>
         ))}

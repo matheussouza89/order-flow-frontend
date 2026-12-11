@@ -14,7 +14,7 @@ function CatalogRoute() {
   return (
     <CatalogPage
       search={search}
-      onSearchChange={(next) => void navigate({ search: next })}
+      onSearchChange={(next, options) => void navigate({ search: next, replace: options?.replace })}
       renderAction={(product) => <AddToCartButton product={product} variant="card" />}
     />
   )

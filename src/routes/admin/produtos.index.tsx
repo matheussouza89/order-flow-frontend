@@ -14,7 +14,9 @@ function AdminProductsRoute() {
   return (
     <AdminProductsPage
       page={page}
-      onPageChange={(next) => void navigate({ search: { page: next } })}
+      onPageChange={(next, options) =>
+        void navigate({ search: { page: next }, replace: options?.replace })
+      }
     />
   )
 }

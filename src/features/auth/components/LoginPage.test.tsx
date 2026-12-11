@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { errorBody } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import { API_URL } from '@/shared/api/client'
@@ -14,6 +14,26 @@ async function fillAndSubmit(email: string, password: string) {
   await user.type(screen.getByLabelText('Senha'), password)
   await user.click(screen.getByRole('button', { name: 'Entrar' }))
 }
+
+describe('Entrar na demonstração', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('com os mocks, mostra as contas de demonstração', async () => {
+    vi.stubEnv('VITE_MOCKS', 'true')
+    await renderRoute('/entrar')
+    const note = await screen.findByText(/Demonstração com dados de exemplo/)
+    expect(note).toHaveTextContent('admin@exemplo.com')
+  })
+
+  it('com a API de verdade, não mostra', async () => {
+    vi.stubEnv('VITE_MOCKS', 'false')
+    await renderRoute('/entrar')
+    await screen.findByRole('heading', { name: 'Entrar' })
+    expect(screen.queryByText(/Demonstração com dados de exemplo/)).toBeNull()
+  })
+})
 
 describe('Entrar', () => {
   it('entra e volta para onde a pessoa estava', async () => {

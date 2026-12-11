@@ -1,9 +1,9 @@
 {
   "ci": {
     "collect": {
-      "startServerCommand": "corepack pnpm preview",
+      "startServerCommand": "corepack pnpm exec vite preview --port 5173 --strictPort",
       "startServerReadyPattern": "Local",
-      "url": ["http://localhost:4173/"],
+      "url": ["http://localhost:5173/"],
       "numberOfRuns": 3
     },
     "assert": {

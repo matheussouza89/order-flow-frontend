@@ -6,10 +6,11 @@ import type {
   ProductResponse,
   TokenResponse,
 } from '@/shared/api/types'
+import { API_URL } from '@/shared/api/client'
 import { addDays, daysInclusive, isIsoDate } from '@/shared/lib/dates'
 import { cartResponse, createOrder, db, updateOrderStatus } from './db'
 
-export const API = 'http://localhost:8080'
+export const API = API_URL
 
 export function errorBody(status: number, message = '', errors: Record<string, string> = {}) {
   return HttpResponse.json({ status, message, errors }, { status })
@@ -53,7 +54,11 @@ export const authHandlers: RequestHandler[] = [
       { status: 201 },
     )
   }),
-  http.post(`${API}/auth/refresh`, () => HttpResponse.json(mockTokens())),
+  http.post(`${API}/auth/refresh`, async ({ request }) => {
+    const body = (await request.json()) as { refreshToken?: string }
+    const sub = body.refreshToken?.startsWith('refresh-') ? body.refreshToken.slice(8) : undefined
+    return HttpResponse.json(mockTokens(sub, sub === 'admin' ? 'ADMIN' : 'USER'))
+  }),
 ]
 
 function fieldError(field: string, text: string) {

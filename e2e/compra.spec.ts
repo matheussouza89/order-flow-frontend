@@ -9,10 +9,10 @@ function uniqueCustomer() {
   }
 }
 
-async function tabTo(page: Page, target: Locator, limit = 80) {
+async function tabTo(page: Page, target: Locator, key: 'Tab' | 'Shift+Tab' = 'Tab', limit = 80) {
   for (let presses = 0; presses < limit; presses += 1) {
     if (await target.evaluate((element) => element === document.activeElement)) return
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(key)
   }
   throw new Error('o elemento não recebeu foco pelo teclado')
 }
@@ -62,7 +62,7 @@ test('compra só com teclado', async ({ page, isMobile }) => {
   await page.keyboard.press('Enter')
   await expect(page.getByText(/adicionado ao carrinho$/).first()).toBeVisible()
 
-  await tabTo(page, page.getByRole('link', { name: /^Carrinho, / }))
+  await tabTo(page, page.getByRole('link', { name: /^Carrinho, / }), 'Shift+Tab')
   await page.keyboard.press('Enter')
   const finalize = page.getByRole('button', { name: 'Finalizar compra' })
   await expect(finalize).toBeVisible()

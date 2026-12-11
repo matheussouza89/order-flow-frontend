@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/features/auth'
+import { isTransient, toApiFailure, type ApiFailure } from '@/shared/api/failure'
 import {
   addCartItem,
   CART_KEY,
@@ -28,10 +29,28 @@ function useCartMutation<TVariables>(mutationFn: (variables: TVariables) => Prom
   })
 }
 
+function quantityOf(cart: Cart | undefined, productId: string): number | undefined {
+  if (!cart) return undefined
+  return cart.items.find((item) => item.productId === productId)?.quantity ?? 0
+}
+
+function mayHaveWritten(failure: ApiFailure): boolean {
+  return isTransient(failure) || (failure.kind === 'http' && failure.status === 401)
+}
+
 export function useAddToCart() {
-  return useCartMutation((item: { productId: string; quantity: number }) =>
-    addCartItem(item.productId, item.quantity),
-  )
+  const queryClient = useQueryClient()
+  return useCartMutation(async (item: { productId: string; quantity: number }) => {
+    const before = quantityOf(queryClient.getQueryData<Cart>(CART_KEY), item.productId)
+    try {
+      return await addCartItem(item.productId, item.quantity)
+    } catch (error) {
+      if (before === undefined || !mayHaveWritten(toApiFailure(error))) throw error
+      const cart = await queryClient.fetchQuery({ ...cartQuery, staleTime: 0 }).catch(() => null)
+      if (cart && (quantityOf(cart, item.productId) ?? 0) >= before + item.quantity) return cart
+      throw error
+    }
+  })
 }
 
 export function useSetQuantity() {

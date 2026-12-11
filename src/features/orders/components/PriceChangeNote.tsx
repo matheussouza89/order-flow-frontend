@@ -5,7 +5,7 @@ import type { PriceChange } from '../priceSnapshot'
 export function PriceChangeNote({ change }: { change: PriceChange }) {
   const sentences = change.items.map(
     (item) =>
-      `O ${item.productName} ${item.after < item.before ? 'baixou' : 'subiu'} de ${formatMoney(item.before)} para ${formatMoney(item.after)} desde que você o pôs no carrinho.`,
+      `O preço de ${item.productName} ${item.after < item.before ? 'baixou' : 'subiu'} de ${formatMoney(item.before)} para ${formatMoney(item.after)} desde que o item entrou no carrinho.`,
   )
   return (
     <Note tone="warning">

@@ -19,7 +19,10 @@ describe('declineText', () => {
     expect(declineText('insufficient_funds')).toBe('saldo insuficiente')
   })
 
-  it.each(['do_not_honor', null])('usa o texto padrão para %s', (reason) => {
-    expect(declineText(reason)).toBe('o banco não informou o motivo')
-  })
+  it.each(['do_not_honor', null, 'constructor', '__proto__', 'toString'])(
+    'usa o texto padrão para %s',
+    (reason) => {
+      expect(declineText(reason)).toBe('o banco não informou o motivo')
+    },
+  )
 })

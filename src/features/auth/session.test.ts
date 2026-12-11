@@ -53,6 +53,13 @@ describe('signIn', () => {
     expect(JSON.stringify(localStorage)).not.toContain(tokens.token)
   })
 
+  it('conta a validade a partir da chegada, mesmo com o relógio adiantado', () => {
+    session.signIn({ ...fakeTokens({ sub: 'u-1', expInSeconds: -3600 }), expiresIn: 900 })
+    const remaining = session.accessExpiresAt()! - Date.now()
+    expect(remaining).toBeGreaterThan(890_000)
+    expect(remaining).toBeLessThanOrEqual(900_000)
+  })
+
   it('tira id e papel do token', () => {
     session.signIn(fakeTokens({ sub: 'u-1', role: 'ADMIN' }))
     expect(session.getSession()).toEqual({ userId: 'u-1', role: 'ADMIN' })
@@ -98,6 +105,8 @@ describe('refreshSession', () => {
   it.each([
     ['504', () => HttpResponse.json({ status: 504, message: '', errors: {} }, { status: 504 })],
     ['erro de rede', () => HttpResponse.error()],
+    ['500', () => HttpResponse.json({ status: 500, message: '', errors: {} }, { status: 500 })],
+    ['502', () => HttpResponse.json({ status: 502, message: '', errors: {} }, { status: 502 })],
   ])('com %s, devolve uncertain e grava a marca', async (_label, respond) => {
     refreshHandler(respond)
     await expect(session.refreshSession()).resolves.toBe('uncertain')
@@ -137,6 +146,15 @@ describe('refreshSession', () => {
 })
 
 describe('outras abas', () => {
+  it('a aba de visitante entra quando outra aba entra', async () => {
+    refreshHandler(() => HttpResponse.json(fakeTokens({ sub: 'u-9' }, 'refresh-9')))
+    localStorage.setItem('orderflow.refresh', 'refresh-de-outra-aba')
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'orderflow.refresh', newValue: 'refresh-de-outra-aba' }),
+    )
+    await vi.waitFor(() => expect(session.getSession()).toEqual({ userId: 'u-9', role: 'USER' }))
+  })
+
   it('zera a sessão quando outra aba apaga o refresh', () => {
     session.signIn(fakeTokens({ sub: 'u-6' }))
     window.dispatchEvent(new StorageEvent('storage', { key: 'orderflow.refresh', newValue: null }))
@@ -146,6 +164,28 @@ describe('outras abas', () => {
 })
 
 describe('signOut', () => {
+  it('espera a renovação de outra aba e não deixa o refresh novo para trás', async () => {
+    session.signIn(fakeTokens({ sub: 'u-10' }, 'refresh-antes'))
+    let arrived = () => undefined as void
+    const reached = new Promise<void>((resolve) => {
+      arrived = resolve
+    })
+    server.use(
+      http.post(`${API_URL}/auth/refresh`, async () => {
+        arrived()
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        return HttpResponse.json(fakeTokens({ sub: 'u-10' }, 'refresh-girado'))
+      }),
+      http.post(`${API_URL}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
+    )
+    const refreshing = session.refreshSession()
+    await reached
+    await session.signOut()
+    await refreshing
+    expect(localStorage.getItem('orderflow.refresh')).toBeNull()
+    expect(session.getSession()).toBeNull()
+  })
+
   it('avisa o servidor sem Authorization e limpa tudo', async () => {
     session.signIn(fakeTokens({ sub: 'u-7' }, 'refresh-sair'))
     const seen: { auth: string | null; body: unknown }[] = []

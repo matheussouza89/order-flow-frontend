@@ -6,6 +6,8 @@ import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+const ADMIN_FEATURES = '{admin-orders,admin-products,sales,notifications}'
+
 export default tseslint.config(
   {
     ignores: [
@@ -89,6 +91,18 @@ export default tseslint.config(
               },
               message:
                 'Importe a feature pelo index, ou o schema da URL pelo search: @/features/{{ to.element.captured.feature }}',
+            },
+            {
+              from: [
+                { element: { type: ['app', 'shared'] } },
+                { element: { type: 'feature', captured: { feature: `!${ADMIN_FEATURES}` } } },
+                { element: { type: 'routes', fileInternalPath: '!admin/**' } },
+              ],
+              disallow: {
+                to: { element: { type: 'feature', captured: { feature: ADMIN_FEATURES } } },
+              },
+              message:
+                'A loja não importa o backoffice: {{ to.element.captured.feature }} só carrega nas rotas /admin',
             },
           ],
         },

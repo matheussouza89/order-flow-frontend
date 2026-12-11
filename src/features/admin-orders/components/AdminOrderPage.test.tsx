@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http } from 'msw'
+import { delay, http } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 import { products } from '@/mocks/data/products'
 import { createOrder, db, updateOrderStatus } from '@/mocks/db'
@@ -58,6 +58,15 @@ describe('Pedido no backoffice', () => {
     ).toBeInTheDocument()
   })
 
+  it('enquanto o pagamento carrega, diz que está consultando', async () => {
+    const order = orderWith('CONFIRMED', 'APPROVED')
+    server.use(http.get(`${API_URL}/payments/orders/:id`, () => delay('infinite')))
+    await openOrder(order.id)
+    const button = screen.getByRole('button', { name: 'Marcar enviado' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAccessibleDescription('Consultando o pagamento')
+  })
+
   it('confirmado e aprovado tem Marcar enviado ativo', async () => {
     const order = orderWith('CONFIRMED', 'APPROVED')
     await openOrder(order.id)
@@ -105,6 +114,8 @@ describe('Pedido no backoffice', () => {
   it('pedido que não existe mostra Página não encontrada', async () => {
     await renderRoute('/admin/pedidos/00000000-0000-4000-8000-000000000000', { session: admin })
     expect(await screen.findByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Ir para Pedidos' })).toHaveAttribute('href', '/admin')
+    expect(screen.queryByRole('link', { name: 'Ir para o catálogo' })).toBeNull()
   })
 })
 
@@ -157,6 +168,11 @@ describe('Cancelar pedido no backoffice', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(screen.getByText('Cancelado')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull()
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { level: 1, name: `Pedido ${order.id.slice(0, 8)}` }),
+      ).toHaveFocus(),
+    )
   })
 
   it('confirmado e aprovado avisa que o estorno é fora do OrderFlow', async () => {

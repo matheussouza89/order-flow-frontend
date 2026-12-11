@@ -1,9 +1,11 @@
 import { useId } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { describeFailure } from '@/shared/api/failure'
+import { useDelayedFlag } from '@/shared/lib/useDelayedFlag'
 import type { TopProductResponse } from '@/shared/api/types'
 import { dataColumns, DataTable } from '@/shared/ui/DataTable'
 import { ErrorBlock } from '@/shared/ui/ErrorBlock'
+import { Note } from '@/shared/ui/Note'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { topProductsQuery } from '../api'
 
@@ -17,6 +19,7 @@ const columns = helper.columns([
 export function TopProducts() {
   const headingId = useId()
   const query = useQuery(topProductsQuery())
+  const showSkeleton = useDelayedFlag(query.isPending)
 
   function content() {
     if (query.isError && !query.data) {
@@ -28,19 +31,22 @@ export function TopProducts() {
         />
       )
     }
-    if (query.isPending) return <Skeleton className="h-40 rounded-box" />
+    if (query.isPending) return showSkeleton ? <Skeleton className="h-40 rounded-box" /> : null
     return (
-      <DataTable
-        caption="Mais vendidos"
-        columns={columns}
-        data={query.data}
-        getRowId={(product) => product.productId}
-        empty={
-          <p className="rounded-box border border-line bg-surface px-4 py-6 text-muted">
-            Nenhuma venda ainda.
-          </p>
-        }
-      />
+      <>
+        {query.isError && <Note tone="warning">Não deu para atualizar os mais vendidos.</Note>}
+        <DataTable
+          caption="Mais vendidos"
+          columns={columns}
+          data={query.data}
+          getRowId={(product) => product.productId}
+          empty={
+            <p className="rounded-box border border-line bg-surface px-4 py-6 text-muted">
+              Nenhuma venda ainda.
+            </p>
+          }
+        />
+      </>
     )
   }
 

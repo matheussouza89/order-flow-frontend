@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { createQueryClient } from './app/queryClient'
 import { createAppRouter } from './app/router'
 import { initSession, installSessionInterceptors } from './features/auth'
+import { followSystemTheme } from './shared/theme/theme'
 import './app/styles.css'
 
 async function startMocks() {
@@ -14,6 +15,7 @@ async function startMocks() {
 }
 
 await startMocks()
+followSystemTheme()
 installSessionInterceptors()
 await initSession()
 

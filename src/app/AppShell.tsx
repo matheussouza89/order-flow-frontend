@@ -4,12 +4,9 @@ import { Toaster } from '@/shared/ui/Toaster'
 import { ConnectionBanner } from './ConnectionBanner'
 import { SessionEndedRedirect } from './SessionEndedRedirect'
 import { SkipLink } from './SkipLink'
+import { isAdminArea } from './adminArea'
 import { TopBar } from './TopBar'
 import { UserScopedCacheReset } from './UserScopedCacheReset'
-
-function isAdminArea(pathname: string): boolean {
-  return pathname === '/admin' || pathname.startsWith('/admin/')
-}
 
 function StoreFrame() {
   return (
@@ -17,10 +14,10 @@ function StoreFrame() {
       <SkipLink />
       <TopBar />
       <ConnectionBanner />
+      <ResumeAddIntent />
       <main id="conteudo" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
         <Outlet />
       </main>
-      <ResumeAddIntent />
     </div>
   )
 }

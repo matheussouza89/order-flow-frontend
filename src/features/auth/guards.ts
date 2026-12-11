@@ -1,5 +1,6 @@
 import { redirect } from '@tanstack/react-router'
-import { getSession, type Session } from './session'
+import { localStore, STORAGE_KEYS } from '@/shared/lib/storage'
+import { getSession, refreshSession, type Session } from './session'
 
 const AUTH_PATHS = ['/entrar', '/criar-conta']
 
@@ -24,18 +25,27 @@ export function homeFor(session: Session, returnTo?: string): string {
   return safe
 }
 
-export function requireCustomer(href: string): void {
-  const session = getSession()
-  if (!session) {
-    throw redirect({ href: `/entrar?volta=${encodeURIComponent(href)}` })
-  }
-  if (session.role === 'ADMIN') throw redirect({ href: ADMIN_HOME })
+function withRenewal(check: () => void): void | Promise<void> {
+  if (getSession() || !localStore.get(STORAGE_KEYS.refresh)) return check()
+  return refreshSession().then(check)
 }
 
-export function requireAdmin(href: string): void {
-  const session = getSession()
-  if (!session) {
-    throw redirect({ href: `/entrar?motivo=admin&volta=${encodeURIComponent(href)}` })
-  }
-  if (session.role !== 'ADMIN') throw redirect({ href: '/sem-acesso' })
+export function requireCustomer(href: string): void | Promise<void> {
+  return withRenewal(() => {
+    const session = getSession()
+    if (!session) {
+      throw redirect({ href: `/entrar?volta=${encodeURIComponent(href)}` })
+    }
+    if (session.role === 'ADMIN') throw redirect({ href: ADMIN_HOME })
+  })
+}
+
+export function requireAdmin(href: string): void | Promise<void> {
+  return withRenewal(() => {
+    const session = getSession()
+    if (!session) {
+      throw redirect({ href: `/entrar?motivo=admin&volta=${encodeURIComponent(href)}` })
+    }
+    if (session.role !== 'ADMIN') throw redirect({ href: '/sem-acesso' })
+  })
 }

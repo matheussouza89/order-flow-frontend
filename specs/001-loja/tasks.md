@@ -37,7 +37,7 @@ de `src/mocks/`; cada tarefa que precisa de dados novos acrescenta handlers ao
 **Purpose**: o projeto existe, compila, roda testes e confere o único risco externo
 
 - [X] T001 Criar o projeto com `pnpm create vite` (template `react-ts`) na raiz do repositório, preservando `README.md`, `docs/`, `specs/` e `.gitignore`; `tsconfig` com `strict`, `noUncheckedIndexedAccess` e alias `@/*`; `vite.config.ts` com o plugin do TanStack Router (rotas em `src/routes`, árvore gerada em `src/routeTree.gen.ts`), `server.port` 5173 e `strictPort`; Tailwind e `shadcn init` (estilo padrão, CSS em `src/app/styles.css`, componentes em `src/shared/ui`); `@fontsource/ibm-plex-sans` (400, 500, 600), `@fontsource/ibm-plex-sans-condensed` (700) e `@fontsource/ibm-plex-mono` (400, 500); `lucide-react`; `.env.example` com `VITE_API_URL=http://localhost:8080` e `VITE_MOCKS=false`; `.gitignore` com `node_modules`, `dist`, `storybook-static`, `playwright-report`, `test-results`. Verificar: `pnpm dev` abre em `http://localhost:5173` e `pnpm build` termina sem erro
-- [ ] T002 Conferir o CORS nos erros do próprio gateway (§11, item 20), com o Compose do backend no ar: `curl -i -H "Origin: http://localhost:5173" http://localhost:8080/nao-existe` (404 do gateway) e, depois de `docker compose stop catalog` no repositório do backend, `curl -i -H "Origin: http://localhost:5173" http://localhost:8080/products` (503 do gateway); em seguida `docker compose start catalog`. Passa se as duas respostas trazem `Access-Control-Allow-Origin: http://localhost:5173`. Se faltar, abrir a correção no repositório do backend (fora deste plano) antes da Phase 3, e registrar o resultado no README, seção "Estados de tela"
+- [x] T002 Conferir o CORS nos erros do próprio gateway (§11, item 20), com o Compose do backend no ar: `curl -i -H "Origin: http://localhost:5173" http://localhost:8080/nao-existe` (404 do gateway) e, depois de `docker compose stop catalog` no repositório do backend, `curl -i -H "Origin: http://localhost:5173" http://localhost:8080/products` (503 do gateway); em seguida `docker compose start catalog`. Passa se as duas respostas trazem `Access-Control-Allow-Origin: http://localhost:5173`. Se faltar, abrir a correção no repositório do backend (fora deste plano) antes da Phase 3, e registrar o resultado no README, seção "Estados de tela"
 - [X] T003 [P] ESLint (flat config) com `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y` e `eslint-plugin-boundaries`, com três regras: uma feature só importa outra por `@/features/<nome>` (o `index.ts`); `src/shared` não importa de `src/features` nem de `src/app`; `src/features` não importa de `src/routes`. Prettier com `singleQuote`, `semi: false`, `printWidth` 100. Scripts `lint`, `format`, `typecheck` (`tsc --noEmit`). Verificar: um arquivo temporário em `src/features/orders/` que importa `@/features/cart/api` faz `pnpm lint` falhar com a regra de fronteira; apagar o arquivo
 - [X] T004 [P] Vitest com `jsdom`, `@testing-library/react`, `@testing-library/user-event` e `@testing-library/jest-dom`; `src/test/setup.ts` liga o servidor do MSW (`src/mocks/server.ts`, `onUnhandledRequest: 'error'`), reseta handlers, `localStorage`, `sessionStorage` e o `QueryClient` entre testes; `src/mocks/handlers.ts` exporta `handlers` (vazio por enquanto) e `src/mocks/scenarios.ts` exporta um objeto de cenários nomeados; `src/mocks/browser.ts` liga o worker só com `VITE_MOCKS=true`. Teste `src/test/smoke.test.ts`: `expect(1 + 1).toBe(2)`. Verificar: `pnpm test` passa
 - [X] T005 [P] Storybook para `react-vite` com `msw-storybook-addon` usando `src/mocks/handlers.ts`, o CSS de `src/app/styles.css` e um seletor na barra que troca `data-theme` entre `light` e `dark`. Verificar: `pnpm build-storybook` termina sem erro
@@ -172,11 +172,11 @@ de `src/mocks/`; cada tarefa que precisa de dados novos acrescenta handlers ao
 **Purpose**: jornadas reais, critérios de sucesso medidos e documentação
 
 - [X] T039 [P] Histórias do Storybook para os estados das telas, nos dois temas: `PaymentBlock` (sete visões), `CartPage` (vazio, itens removidos, finalizar incerto), `ReviewView` (preço mudou, confirmação que não chegou), `CatalogPage` (esqueleto, erro), `OrdersListPage` (vazia) e `ConnectionBanner`, todas com os cenários do MSW. Verificar: `pnpm build-storybook`
-- [ ] T040 [P] `e2e/compra.spec.ts` (SC-001, SC-003), nos projetos `desktop` e `celular`, contra o Compose: criar conta pela tela, adicionar dois produtos, mudar uma quantidade, finalizar, ver a revisão, confirmar e ver "Aprovado" em até 3000 ms depois do clique; no `desktop`, a mesma jornada só com teclado (`Tab`, `Shift+Tab`, `Enter`, `Space`), parte do SC-005
-- [ ] T041 [P] `e2e/sessao.spec.ts` (SC-002, FR-007, FR-010): duas páginas no mesmo contexto, cada uma com `page.clock.install()`; três vezes, avançar 16 minutos nas duas e navegar em cada uma; as duas continuam com "Sair"; recarregar mantém a sessão; "Sair" numa página faz a outra mostrar "Entrar"
-- [ ] T042 [P] `e2e/degradacao.spec.ts` (SC-004), marcado `@infra` e fora da execução padrão: com `BACKEND_DIR` apontando para o repositório do backend, `docker compose stop catalog` e conferir que Meus pedidos e um pedido abrem; `docker compose start catalog`; `docker compose stop payment` e conferir "Indisponível agora" no bloco de pagamento com o resto do pedido na tela; `docker compose start payment`
+- [x] T040 [P] `e2e/compra.spec.ts` (SC-001, SC-003), nos projetos `desktop` e `celular`, contra o Compose: criar conta pela tela, adicionar dois produtos, mudar uma quantidade, finalizar, ver a revisão, confirmar e ver "Aprovado" em até 3000 ms depois do clique; no `desktop`, a mesma jornada só com teclado (`Tab`, `Shift+Tab`, `Enter`, `Space`), parte do SC-005
+- [x] T041 [P] `e2e/sessao.spec.ts` (SC-002, FR-007, FR-010): duas páginas no mesmo contexto, cada uma com `page.clock.install()`; três vezes, avançar 16 minutos nas duas e navegar em cada uma; as duas continuam com "Sair"; recarregar mantém a sessão; "Sair" numa página faz a outra mostrar "Entrar"
+- [x] T042 [P] `e2e/degradacao.spec.ts` (SC-004), marcado `@infra` e fora da execução padrão: com `BACKEND_DIR` apontando para o repositório do backend, `docker compose stop catalog` e conferir que Meus pedidos e um pedido abrem; `docker compose start catalog`; `docker compose stop payment` e conferir "Indisponível agora" no bloco de pagamento com o resto do pedido na tela; `docker compose start payment`
 - [X] T043 [P] `e2e/acessibilidade.spec.ts` (SC-005), com `@axe-core/playwright` nas tags WCAG 2.2 AA: catálogo, detalhe, Entrar, Criar conta, carrinho, revisão, pedido, Meus pedidos e Conta, nos dois temas, sem violação `serious` nem `critical`; e `e2e/layout.spec.ts` (SC-006): as mesmas telas a 360px com `document.scrollingElement.scrollWidth` igual a `clientWidth`
-- [ ] T044 Lighthouse CI (SC-007, SC-008): `lighthouserc.json` com o preset `mobile` (4G simulado) em `pnpm build && pnpm preview` contra o Compose, na URL `/`, com asserções `largest-contentful-paint` ≤ 2500 e `cumulative-layout-shift` < 0.1; script `pnpm lhci`. Verificar: `pnpm lhci` passa
+- [x] T044 Lighthouse CI (SC-007, SC-008): `lighthouserc.json` com o preset `mobile` (4G simulado) em `pnpm build && pnpm preview` contra o Compose, na URL `/`, com asserções `largest-contentful-paint` ≤ 2500 e `cumulative-layout-shift` < 0.1; script `pnpm lhci`. Verificar: `pnpm lhci` passa
 - [X] T045 README: linha de estado; como rodar (`pnpm install`, `.env`, `pnpm dev`, `VITE_MOCKS=true` para trabalhar sem o backend); scripts; pré-requisitos das jornadas (Compose do backend, `BACKEND_DIR` para `@infra`); por que o Playwright fica fora do CI; resultado da T002; o limite dos navegadores sem Web Locks; "Em aberto" com o deploy
 
 **Checkpoint**: todos os critérios de sucesso medidos. Commit sugerido: `test: cobre as jornadas e os critérios de sucesso da loja`
@@ -208,28 +208,38 @@ compra: pioram uma mensagem, um caso raro ou a manutenção.
 
 **Mensagens**
 
-- [ ] Adicionar ao carrinho depois de 504, 503 ou 401 relê o carrinho, mas ainda diz "Não deu para adicionar", e a nova tentativa pode somar duas vezes
-- [ ] Falhas sem retorno na tela: quantidade e "Remover" no carrinho, intenção de compra depois do login e Conta com 503 ou 504
-- [ ] "O {produto}" no aviso de preço supõe nome masculino
+- [x] Adicionar ao carrinho depois de 504, 503 ou 401 relê o carrinho, mas ainda diz "Não deu para adicionar", e a nova tentativa pode somar duas vezes
+- [x] Falhas sem retorno na tela: quantidade e "Remover" no carrinho, intenção de compra depois do login e Conta com 503 ou 504
+- [x] "O {produto}" no aviso de preço supõe nome masculino
 
 **Telas**
 
-- [ ] O tema "Sistema" no celular não segue a troca do sistema com o Menu fechado
-- [ ] Página além da última mostra "Nenhum produto ainda" e "Página 999 de N"
-- [ ] No celular, o preço antigo riscado (unitário) aparece ao lado do subtotal novo
+- [x] O tema "Sistema" no celular não segue a troca do sistema com o Menu fechado
+- [x] Página além da última mostra "Nenhum produto ainda" e "Página 999 de N"
+- [x] No celular, o preço antigo riscado (unitário) aparece ao lado do subtotal novo
 
 **Sessão e pagamento**
 
-- [ ] 5xx no refresh, além do 503, conta como indisponível e permite reusar o token na hora; tratar como incerto
-- [ ] A expiração vem do `exp` do token, não de `expiresIn` contado na chegada; com o relógio adiantado, renova a cada requisição
-- [ ] `signOut` sem a trava de Web Locks: uma renovação em outra aba pode regravar o refresh depois de sair
-- [ ] Login feito em outra aba não chega a uma aba de visitante
-- [ ] Com o serviço de contas fora na abertura, parece sessão encerrada; a guarda poderia tentar renovar antes de redirecionar
-- [ ] Pagamento que passa a falhar depois de um 404 continua "Processando" em vez de "Indisponível"
+- [x] 5xx no refresh, além do 503, conta como indisponível e permite reusar o token na hora; tratar como incerto
+- [x] A expiração vem do `exp` do token, não de `expiresIn` contado na chegada; com o relógio adiantado, renova a cada requisição
+- [x] `signOut` sem a trava de Web Locks: uma renovação em outra aba pode regravar o refresh depois de sair
+- [x] Login feito em outra aba não chega a uma aba de visitante
+- [x] Com o serviço de contas fora na abertura, parece sessão encerrada; a guarda poderia tentar renovar antes de redirecionar
+- [x] Pagamento que passa a falhar depois de um 404 continua "Processando" em vez de "Indisponível"
 
 **Código e testes**
 
-- [ ] `declineText` com `constructor` ou `__proto__` devolveria propriedade do objeto; usar `Object.hasOwn`
-- [ ] `lighthouserc.json` mede a prévia na porta 4173, que o CORS do gateway recusa (§9.1, item 1); usar a 5173 ou um proxy
-- [ ] `src/mocks/scenarios.ts` ficou vazio, porque os cenários vivem nos testes; as respostas da API só recebem o tipo, sem validação por schema
-- [ ] Falta o teste da rota que corrige a URL do catálogo (parâmetros inválidos voltam ao padrão)
+- [x] `declineText` com `constructor` ou `__proto__` devolveria propriedade do objeto; usar `Object.hasOwn`
+- [x] `lighthouserc.json` mede a prévia na porta 4173, que o CORS do gateway recusa (§9.1, item 1); usar a 5173 ou um proxy
+- [x] `src/mocks/scenarios.ts` ficou vazio, porque os cenários vivem nos testes; as respostas da API só recebem o tipo, sem validação por schema
+- [x] Falta o teste da rota que corrige a URL do catálogo (parâmetros inválidos voltam ao padrão)
+
+## Depois da revisão de fechamento
+
+Ajustes menores da revisão da branch `chore/fecha-portfolio`, adiados.
+
+- [ ] Sair enquanto a mesma aba renova a sessão mostra a pessoa logada por um instante, porque a renovação grava a sessão antes de o Sair pegar a trava; um contador de saída evitaria
+- [ ] Sem Web Locks, uma aba de visitante que pega o login de outra aba renova junto com as outras e o backend revoga a família; pegar o login só quando houver `navigator.locks`
+- [ ] Adicionar ao carrinho depois de um 504 compara com o carrinho em cache, que pode estar velho (outra aba, dois cliques no mesmo produto) e confirmar sem ter adicionado; ler o carrinho antes quando não houver cache
+- [ ] "Não deu para mudar o carrinho" continua na tela depois de uma mudança seguinte que deu certo
+- [ ] O aviso de item guardado que não entrou fica fora do `<main>`, e o link "Pular para o conteúdo" passa por cima dele

@@ -129,18 +129,19 @@ Nos mocks, qualquer e-mail e senha entram como cliente, e `admin@exemplo.com`
 entra como administrador. O backoffice abre com dados de demonstração: um
 pedido em cada situação (pendente, pago, recusado, com falha no pagamento, sem
 pagamento, enviado, entregue e cancelado), vendas dos últimos dias e
-notificações em todos os estados. Recarregar a página volta tudo ao começo, e a
-sessão de mocks volta como cliente: navegue pelo menu.
+notificações em todos os estados. Recarregar a página volta os dados ao começo;
+a sessão continua, com o mesmo papel.
 
 | Script | O que faz |
 |---|---|
 | `dev`, `dev:mocks` | servidor de desenvolvimento, com o backend ou com os mocks |
 | `build`, `preview` | build de produção e prévia dele |
+| `build:demo` | build com os mocks, o que a Vercel publica |
 | `test`, `test:watch` | testes unitários e de componente (Vitest) |
 | `lint`, `format`, `typecheck` | ESLint com as fronteiras entre pastas, Prettier e TypeScript |
 | `storybook`, `build-storybook` | vitrine do design system e dos estados das telas |
 | `e2e`, `e2e:mocks`, `e2e:infra` | testes no Playwright (ver [Como testar](#como-testar)) |
-| `lhci` | Lighthouse no catálogo |
+| `lhci` | Build e Lighthouse no catálogo |
 
 Sem `navigator.locks` (navegadores antigos), a renovação de sessão fica
 coordenada só dentro da aba; abas diferentes podem renovar juntas.
@@ -206,8 +207,10 @@ backend; no PowerShell, `$env:BACKEND_DIR='../orderFlow'; corepack pnpm e2e:infr
 corepack pnpm lhci
 ```
 
-Mede o catálogo no Lighthouse, em celular com 4G simulado: LCP até 2,5 s e CLS
-abaixo de 0,1.
+Faz o build e mede o catálogo no Lighthouse, em celular com 4G simulado: LCP
+até 2,5 s e CLS abaixo de 0,1. A prévia sobe na 5173, a origem que o CORS do
+gateway aceita, então pare o `pnpm dev` antes. Na medição de dezembro de 2026,
+com o Compose: LCP de 0,77 s e CLS 0.
 
 O CI ([ci.yml](.github/workflows/ci.yml)) roda lint, formatação, tipos, testes,
 build e Storybook a cada push e pull request. O Playwright e o Lighthouse ficam
@@ -666,6 +669,11 @@ O backoffice tem features próprias (`admin-orders`, `admin-products`, `sales`,
 quando o backoffice cresce. O admin reaproveita a loja pelo `index.ts` dela (o
 pedido, as etapas, o bloco de pagamento), e nunca o contrário.
 
+- **Fronteira no lint:** o `eslint-plugin-boundaries` barra a loja (features da
+  loja, `app`, `shared` e rotas fora de `/admin`) de importar `admin-orders`,
+  `admin-products`, `sales` e `notifications`. O erro aparece no editor, antes do
+  e2e conferir o que chega ao navegador.
+
 - **`beforeLoad` em `/admin`:** barra quem não é admin antes de baixar o código
   da tela, que o `autoCodeSplitting` do TanStack Router já separa por rota.
 - **`search.ts` por feature do admin:** o `validateSearch` de uma rota fica no
@@ -845,10 +853,10 @@ Cada serviço do backend cai sozinho: com o catálogo fora, os pedidos continuam
   `warning`: "Sem conexão com o servidor. A página tenta de novo sozinha."
   Enquanto ela está aberta, uma leitura leve a cada 10 s confere se o servidor
   voltou; quando volta, a faixa some e o que falhou é lido de novo. Os blocos
-  dizem só o que não carregou, sem repetir a explicação. Risco: um erro gerado
-  pelo próprio gateway pode chegar sem CORS e parecer erro de rede (§11, item
-  20). A primeira tarefa do plano confere; se faltar, o gateway do backend é
-  corrigido.
+  dizem só o que não carregou, sem repetir a explicação. Um erro gerado pelo
+  próprio gateway sem CORS pareceria erro de rede (§11, item 20). Conferido
+  com o Compose (T002): o 404 do gateway e o 503 com o catálogo parado trazem
+  `Access-Control-Allow-Origin`, então a faixa só abre sem conexão de verdade.
 - **Sem acesso:** o link do backoffice só aparece para admin. Quem abre o
   endereço sem o papel vê "Esta área é só para administradores" com "Voltar à
   loja", em vez de voltar à loja sem saber por quê.
@@ -918,6 +926,36 @@ TanStack Query e TanStack Router.
 
 O `node_modules` estrito impede usar uma dependência que não está no
 `package.json`. Também é mais rápido e economiza disco.
+
+### Deploy na Vercel, com os mocks
+
+A demonstração pública roda o build com os mocks do MSW: quem abre o link usa a
+loja e o backoffice sem backend, com os dados de demonstração. O backend são 15
+containers, perto de 6,6 GB de memória no Compose, e não cabe nos planos
+gratuitos de hospedagem de containers. A Vercel publica o `dist` estático e
+dá uma prévia para cada PR, com a detecção do Vite pronta.
+
+O `vercel.json` diz tudo o que o build precisa: instala com o pnpm, roda
+`build:demo` e manda toda rota para o `index.html`, para que
+`/admin/vendas` aberto direto não dê 404. No modo mocks, a API fica em `/api`, na
+mesma origem da página: uma página https que chamasse `http://localhost:8080`
+poderia ser barrada como conteúdo misto antes de o MSW ver a requisição. Os
+handlers usam o mesmo endereço do cliente. Para publicar:
+
+1. Importar o repositório na Vercel (Add New, Project).
+2. Criar a variável `ENABLE_EXPERIMENTAL_COREPACK=1`, para a Vercel usar a
+   versão do pnpm fixada em `packageManager`.
+3. Publicar. Cada push na `main` atualiza o site, e cada PR ganha a própria
+   prévia.
+
+Custo aceito: os dados voltam ao começo a cada recarga, e o pagamento, as
+vendas e as notificações são simulados. A tela Entrar avisa disso e mostra as
+contas da demonstração.
+
+Alternativa: **backend numa VM gratuita**, como a ARM do Oracle Cloud Always
+Free, que tem memória para o Compose inteiro. Fica para depois: pede cartão de
+crédito, domínio com HTTPS, a origem da Vercel no CORS do gateway e alguém
+cuidando do servidor.
 
 ---
 
@@ -1020,7 +1058,7 @@ topo abaixo de 1024px:
 - [x] Acessibilidade conferida pelo axe nos dois temas
 - [x] Storybook com o design system e os estados das telas
 - [x] Mocks do MSW no navegador, nos testes e no Storybook
-- [x] 527 testes unitários e de componente, e jornadas ponta a ponta no Playwright
+- [x] 566 testes unitários e de componente, e jornadas ponta a ponta no Playwright
 - [x] Pipeline de CI com lint, formatação, tipos, testes, build e Storybook a
   cada push
 - [x] Backoffice (spec 002): pedidos com envio, entrega e cancelamento,
@@ -1028,12 +1066,17 @@ topo abaixo de 1024px:
 
 **Próximos passos**
 
-- [ ] Rodar as jornadas contra o Compose do backend (spec 001, T040 a T042)
-- [ ] Conferir o CORS nos erros do próprio gateway (T002), parando o container
+- [x] Rodar as jornadas contra o Compose do backend (spec 001, T040 a T042)
+- [x] Conferir o CORS nos erros do próprio gateway (T002), parando o container
   `catalog` por um momento
-- [ ] Medir no Lighthouse (T044), servindo a prévia numa origem que o CORS
-  aceite: hoje ela sobe na 4173, que o gateway recusa
-- [ ] Ajustes menores da revisão final da loja, listados no fim de
-  [tasks.md](specs/001-loja/tasks.md#depois-da-revisão-final)
+- [x] Medir no Lighthouse (T044): LCP de 0,77 s e CLS 0 no celular com 4G
+  simulado
+- [x] Ajustes menores das revisões finais da loja e do backoffice, listados no
+  fim de [001-loja/tasks.md](specs/001-loja/tasks.md#depois-da-revisão-final) e
+  [002-backoffice/tasks.md](specs/002-backoffice/tasks.md#depois-da-revisão-final)
+- [x] Deploy preparado: `vercel.json` e `build:demo`, com a demonstração nos mocks
+- [ ] Ajustes menores da revisão de fechamento, no fim de
+  [001-loja/tasks.md](specs/001-loja/tasks.md#depois-da-revisão-de-fechamento) e
+  [002-backoffice/tasks.md](specs/002-backoffice/tasks.md#depois-da-revisão-de-fechamento)
 - [ ] Validar as respostas da API com schema nas bordas
-- [ ] Deploy
+- [ ] Publicar a demonstração na Vercel e pôr o link aqui
