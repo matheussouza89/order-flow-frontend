@@ -12,6 +12,9 @@ function AdminOrdersRoute() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   return (
-    <AdminOrdersPage search={search} onSearchChange={(next) => void navigate({ search: next })} />
+    <AdminOrdersPage
+      search={search}
+      onSearchChange={(next, options) => void navigate({ search: next, replace: options?.replace })}
+    />
   )
 }

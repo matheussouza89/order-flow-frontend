@@ -15,7 +15,7 @@ import { ProductCard } from './ProductCard'
 
 type CatalogPageProps = {
   search: CatalogSearch
-  onSearchChange: (search: CatalogSearch) => void
+  onSearchChange: (search: CatalogSearch, options?: { replace: boolean }) => void
   renderAction?: (product: ProductResponse) => ReactNode
 }
 
@@ -51,7 +51,7 @@ function SortSelect({
 export function CatalogPage({ search, onSearchChange, renderAction }: CatalogPageProps) {
   const query = useQuery(productsQuery(search))
   const beyondLast = useBeyondLastPage(search.page, query.data, !query.isPlaceholderData, (page) =>
-    onSearchChange({ ...search, page }),
+    onSearchChange({ ...search, page }, { replace: true }),
   )
   const showSkeleton = useDelayedFlag(query.isPending)
   const products = query.data?.content ?? []

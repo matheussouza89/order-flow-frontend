@@ -126,6 +126,7 @@ describe('Página além da última', () => {
     const { router } = await renderRoute('/admin/produtos?page=9', { session: admin })
     expect((await screen.findAllByRole('link', { name: /^Editar: / })).length).toBeGreaterThan(0)
     expect(router.state.location.search.page ?? 1).toBeLessThan(9)
+    expect(router.history.length).toBe(1)
     expect(screen.queryByText('Nenhum produto ainda')).not.toBeInTheDocument()
   })
 })

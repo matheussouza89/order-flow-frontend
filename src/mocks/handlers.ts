@@ -6,10 +6,11 @@ import type {
   ProductResponse,
   TokenResponse,
 } from '@/shared/api/types'
+import { API_URL } from '@/shared/api/client'
 import { addDays, daysInclusive, isIsoDate } from '@/shared/lib/dates'
 import { cartResponse, createOrder, db, updateOrderStatus } from './db'
 
-export const API = 'http://localhost:8080'
+export const API = API_URL
 
 export function errorBody(status: number, message = '', errors: Record<string, string> = {}) {
   return HttpResponse.json({ status, message, errors }, { status })

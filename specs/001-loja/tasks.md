@@ -233,3 +233,13 @@ compra: pioram uma mensagem, um caso raro ou a manutenção.
 - [x] `lighthouserc.json` mede a prévia na porta 4173, que o CORS do gateway recusa (§9.1, item 1); usar a 5173 ou um proxy
 - [x] `src/mocks/scenarios.ts` ficou vazio, porque os cenários vivem nos testes; as respostas da API só recebem o tipo, sem validação por schema
 - [x] Falta o teste da rota que corrige a URL do catálogo (parâmetros inválidos voltam ao padrão)
+
+## Depois da revisão de fechamento
+
+Ajustes menores da revisão da branch `chore/fecha-portfolio`, adiados.
+
+- [ ] Sair enquanto a mesma aba renova a sessão mostra a pessoa logada por um instante, porque a renovação grava a sessão antes de o Sair pegar a trava; um contador de saída evitaria
+- [ ] Sem Web Locks, uma aba de visitante que pega o login de outra aba renova junto com as outras e o backend revoga a família; pegar o login só quando houver `navigator.locks`
+- [ ] Adicionar ao carrinho depois de um 504 compara com o carrinho em cache, que pode estar velho (outra aba, dois cliques no mesmo produto) e confirmar sem ter adicionado; ler o carrinho antes quando não houver cache
+- [ ] "Não deu para mudar o carrinho" continua na tela depois de uma mudança seguinte que deu certo
+- [ ] O aviso de item guardado que não entrou fica fora do `<main>`, e o link "Pular para o conteúdo" passa por cima dele

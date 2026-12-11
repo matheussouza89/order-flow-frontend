@@ -245,5 +245,6 @@ describe('Depois da ação e ao voltar', () => {
     const { router } = await renderRoute('/admin?page=9', { session: admin })
     expect(await rowOf(order)).toBeInTheDocument()
     expect(router.state.location.search).toEqual({})
+    expect(router.history.length).toBe(1)
   })
 })

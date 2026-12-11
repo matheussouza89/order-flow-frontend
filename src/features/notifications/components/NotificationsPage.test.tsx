@@ -152,6 +152,7 @@ describe('Página além da última', () => {
     const { router } = await openNotifications('/admin/notificacoes?page=4')
     expect(await rowOf(FAILED_ORDER)).toBeInTheDocument()
     expect(router.state.location.search).toEqual({})
+    expect(router.history.length).toBe(1)
   })
 })
 

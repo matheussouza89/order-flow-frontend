@@ -15,7 +15,10 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 import { adminProductsQuery } from '../api'
 import { DeleteProductButton } from './DeleteProductButton'
 
-type AdminProductsPageProps = { page: number; onPageChange: (page: number) => void }
+type AdminProductsPageProps = {
+  page: number
+  onPageChange: (page: number, options?: { replace: boolean }) => void
+}
 
 const helper = dataColumns<ProductResponse>()
 
@@ -64,7 +67,9 @@ function NewProductLink() {
 
 export function AdminProductsPage({ page, onPageChange }: AdminProductsPageProps) {
   const query = useQuery(adminProductsQuery(page))
-  const beyondLast = useBeyondLastPage(page, query.data, !query.isPlaceholderData, onPageChange)
+  const beyondLast = useBeyondLastPage(page, query.data, !query.isPlaceholderData, (next) =>
+    onPageChange(next, { replace: true }),
+  )
   const showSkeleton = useDelayedFlag(query.isPending)
 
   function content() {

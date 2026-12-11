@@ -111,5 +111,6 @@ describe('Endereço do catálogo', () => {
     ).toBeGreaterThan(0)
     expect(screen.queryByText('Nenhum produto ainda')).not.toBeInTheDocument()
     expect(router.state.location.search.page ?? 1).toBeLessThan(999)
+    expect(router.history.length).toBe(1)
   })
 })

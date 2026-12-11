@@ -24,7 +24,7 @@ import { OrderActions } from './OrderActions'
 
 type AdminOrdersPageProps = {
   search: AdminOrdersSearch
-  onSearchChange: (search: AdminOrdersSearch) => void
+  onSearchChange: (search: AdminOrdersSearch, options?: { replace: boolean }) => void
 }
 
 type RowPayment = PaymentView | 'loading'
@@ -140,7 +140,7 @@ function SortSelect({
 export function AdminOrdersPage({ search, onSearchChange }: AdminOrdersPageProps) {
   const query = useQuery(adminOrdersQuery(search))
   const beyondLast = useBeyondLastPage(search.page, query.data, !query.isPlaceholderData, (page) =>
-    onSearchChange({ ...search, page }),
+    onSearchChange({ ...search, page }, { replace: true }),
   )
   const showSkeleton = useDelayedFlag(query.isPending)
   const orders = query.data?.content ?? []

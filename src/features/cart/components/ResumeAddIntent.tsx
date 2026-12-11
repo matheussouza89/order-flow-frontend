@@ -1,4 +1,4 @@
-import { useNavigate, useRouterState } from '@tanstack/react-router'
+import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useSession } from '@/features/auth'
 import { Note } from '@/shared/ui/Note'
@@ -9,6 +9,7 @@ import { useAddToCart } from '../hooks'
 export function ResumeAddIntent() {
   const session = useSession()
   const navigate = useNavigate()
+  const router = useRouter()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const { mutate } = useAddToCart()
   const [failed, setFailed] = useState<{ productName: string; pathname: string } | null>(null)
@@ -17,7 +18,6 @@ export function ResumeAddIntent() {
     if (session?.role !== 'USER') return
     const intent = takeAddIntent()
     if (!intent) return
-    const startedAt = window.location.pathname
     mutate(
       { productId: intent.productId, quantity: intent.quantity },
       {
@@ -26,10 +26,14 @@ export function ResumeAddIntent() {
             label: 'Ver carrinho',
             onClick: () => void navigate({ to: '/carrinho' }),
           }),
-        onError: () => setFailed({ productName: intent.productName, pathname: startedAt }),
+        onError: () =>
+          setFailed({
+            productName: intent.productName,
+            pathname: router.latestLocation.pathname,
+          }),
       },
     )
-  }, [session, mutate, navigate])
+  }, [session, mutate, navigate, router])
 
   if (!failed || failed.pathname !== pathname) return null
   return (

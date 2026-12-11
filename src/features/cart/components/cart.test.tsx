@@ -7,10 +7,12 @@ import { db } from '@/mocks/db'
 import { server } from '@/mocks/server'
 import { API_URL } from '@/shared/api/client'
 import { renderRoute } from '@/test/render'
+import { fakeTokens } from '@/test/jwt'
 
 const customer = { userId: 'cliente-1', role: 'USER' as const }
 const mouse = products[0]!
 const keyboard = products[1]!
+const headset = products[3]!
 
 describe('Adicionar ao carrinho', () => {
   it('sem sessão, guarda a intenção e leva para Entrar', async () => {
@@ -74,6 +76,26 @@ describe('Adicionar ao carrinho', () => {
     expect(screen.queryByText('Não deu para adicionar. Tente de novo.')).not.toBeInTheDocument()
   })
 
+  it('depois de um 401 que já tinha gravado o item, confirma em vez de falhar', async () => {
+    server.use(
+      http.post(`${API_URL}/cart/items`, async ({ request }) => {
+        const body = (await request.json()) as { productId: string; quantity: number }
+        db.cart.push({ productId: body.productId, quantity: body.quantity })
+        return HttpResponse.json({ message: 'Unauthorized' }, { status: 401 })
+      }),
+      http.post(`${API_URL}/auth/refresh`, () =>
+        HttpResponse.json(fakeTokens({ sub: customer.userId }, 'refresh-cliente-1')),
+      ),
+    )
+    const user = userEvent.setup()
+    await renderRoute('/', { session: customer })
+    await user.click(
+      await screen.findByRole('button', { name: `Adicionar ao carrinho: ${headset.name}` }),
+    )
+    expect(await screen.findByText(`${headset.name} adicionado ao carrinho`)).toBeInTheDocument()
+    expect(screen.queryByText('Não deu para adicionar. Tente de novo.')).not.toBeInTheDocument()
+  })
+
   it('depois de um 504 que não adicionou, diz que não deu', async () => {
     server.use(
       http.post(`${API_URL}/cart/items`, () =>
@@ -107,6 +129,31 @@ describe('intenção depois do login', () => {
       ),
     )
     await renderRoute('/', { session: customer })
+    expect(
+      await screen.findByText(
+        `Não deu para pôr ${keyboard.name} no carrinho. Tente de novo pelo catálogo.`,
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('avisa na página de volta quando o item guardado falha depois do login', async () => {
+    sessionStorage.setItem(
+      'orderflow.add-intent',
+      JSON.stringify({ productId: keyboard.id, quantity: 1, productName: keyboard.name }),
+    )
+    server.use(
+      http.post(`${API_URL}/cart/items`, () =>
+        HttpResponse.json({ message: 'Service unavailable' }, { status: 503 }),
+      ),
+    )
+    const user = userEvent.setup()
+    const { router } = await renderRoute(
+      `/entrar?volta=${encodeURIComponent(`/produtos/${keyboard.id}`)}`,
+    )
+    await user.type(await screen.findByLabelText('E-mail'), 'ana@exemplo.com')
+    await user.type(screen.getByLabelText('Senha'), 'segredo123')
+    await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Entrar' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/produtos/${keyboard.id}`))
     expect(
       await screen.findByText(
         `Não deu para pôr ${keyboard.name} no carrinho. Tente de novo pelo catálogo.`,

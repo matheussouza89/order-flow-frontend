@@ -937,7 +937,10 @@ dá uma prévia para cada PR, com a detecção do Vite pronta.
 
 O `vercel.json` diz tudo o que o build precisa: instala com o pnpm, roda
 `build:demo` e manda toda rota para o `index.html`, para que
-`/admin/vendas` aberto direto não dê 404. Para publicar:
+`/admin/vendas` aberto direto não dê 404. No modo mocks, a API fica em `/api`, na
+mesma origem da página: uma página https que chamasse `http://localhost:8080`
+poderia ser barrada como conteúdo misto antes de o MSW ver a requisição. Os
+handlers usam o mesmo endereço do cliente. Para publicar:
 
 1. Importar o repositório na Vercel (Add New, Project).
 2. Criar a variável `ENABLE_EXPERIMENTAL_COREPACK=1`, para a Vercel usar a
@@ -1055,7 +1058,7 @@ topo abaixo de 1024px:
 - [x] Acessibilidade conferida pelo axe nos dois temas
 - [x] Storybook com o design system e os estados das telas
 - [x] Mocks do MSW no navegador, nos testes e no Storybook
-- [x] 562 testes unitários e de componente, e jornadas ponta a ponta no Playwright
+- [x] 566 testes unitários e de componente, e jornadas ponta a ponta no Playwright
 - [x] Pipeline de CI com lint, formatação, tipos, testes, build e Storybook a
   cada push
 - [x] Backoffice (spec 002): pedidos com envio, entrega e cancelamento,
@@ -1072,5 +1075,8 @@ topo abaixo de 1024px:
   fim de [001-loja/tasks.md](specs/001-loja/tasks.md#depois-da-revisão-final) e
   [002-backoffice/tasks.md](specs/002-backoffice/tasks.md#depois-da-revisão-final)
 - [x] Deploy preparado: `vercel.json` e `build:demo`, com a demonstração nos mocks
+- [ ] Ajustes menores da revisão de fechamento, no fim de
+  [001-loja/tasks.md](specs/001-loja/tasks.md#depois-da-revisão-de-fechamento) e
+  [002-backoffice/tasks.md](specs/002-backoffice/tasks.md#depois-da-revisão-de-fechamento)
 - [ ] Validar as respostas da API com schema nas bordas
 - [ ] Publicar a demonstração na Vercel e pôr o link aqui

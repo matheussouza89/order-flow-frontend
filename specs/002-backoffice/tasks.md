@@ -195,3 +195,7 @@ trabalho do admin: pioram uma mensagem, o foco ou a manutenção.
 **Código**
 
 - [x] A regra "loja não importa admin" só é conferida pelo e2e; falta uma política do eslint-plugin-boundaries
+
+## Depois da revisão de fechamento
+
+- [ ] Confirmar um diálogo que navega ("Excluir produto" na edição, "Sair sem salvar") deixa o foco no body, porque o título da página nova ainda não existe; focar depois que a rota resolve. No Safari, o clique não foca o botão, e "Manter" também cai no body

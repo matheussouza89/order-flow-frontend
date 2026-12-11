@@ -20,7 +20,7 @@ import { StateButtons } from './StateButtons'
 
 type NotificationsPageProps = {
   search: NotificationsSearch
-  onSearchChange: (search: NotificationsSearch) => void
+  onSearchChange: (search: NotificationsSearch, options?: { replace: boolean }) => void
 }
 
 const helper = dataColumns<NotificationResponse>()
@@ -95,7 +95,7 @@ export function NotificationsPage({ search, onSearchChange }: NotificationsPageP
       previousQuery?.queryKey[1] === state ? keepPreviousData(previous) : undefined,
   })
   const beyondLast = useBeyondLastPage(search.page, query.data, !query.isPlaceholderData, (page) =>
-    onSearchChange({ ...search, page }),
+    onSearchChange({ ...search, page }, { replace: true }),
   )
   const showSkeleton = useDelayedFlag(query.isPending)
   const label = notificationStatusView(state).label
