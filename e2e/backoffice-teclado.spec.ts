@@ -88,6 +88,7 @@ test('@mocks cria um produto e marca um pedido enviado só com o teclado', async
 
 test('@mocks em Vendas, a seta para a direita passa ao dia seguinte', async ({ page }) => {
   await loginAsMockAdmin(page)
+  await page.mouse.move(0, 0)
   await tabTo(page, named('Vendas'))
   await page.keyboard.press('Enter')
   await expect(page.getByText(/^Lido às /)).toBeVisible()

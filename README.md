@@ -129,13 +129,14 @@ Nos mocks, qualquer e-mail e senha entram como cliente, e `admin@exemplo.com`
 entra como administrador. O backoffice abre com dados de demonstração: um
 pedido em cada situação (pendente, pago, recusado, com falha no pagamento, sem
 pagamento, enviado, entregue e cancelado), vendas dos últimos dias e
-notificações em todos os estados. Recarregar a página volta tudo ao começo, e a
-sessão de mocks volta como cliente: navegue pelo menu.
+notificações em todos os estados. Recarregar a página volta os dados ao começo;
+a sessão continua, com o mesmo papel.
 
 | Script | O que faz |
 |---|---|
 | `dev`, `dev:mocks` | servidor de desenvolvimento, com o backend ou com os mocks |
 | `build`, `preview` | build de produção e prévia dele |
+| `build:demo` | build com os mocks, o que a Vercel publica |
 | `test`, `test:watch` | testes unitários e de componente (Vitest) |
 | `lint`, `format`, `typecheck` | ESLint com as fronteiras entre pastas, Prettier e TypeScript |
 | `storybook`, `build-storybook` | vitrine do design system e dos estados das telas |
@@ -926,6 +927,33 @@ TanStack Query e TanStack Router.
 O `node_modules` estrito impede usar uma dependência que não está no
 `package.json`. Também é mais rápido e economiza disco.
 
+### Deploy na Vercel, com os mocks
+
+A demonstração pública roda o build com os mocks do MSW: quem abre o link usa a
+loja e o backoffice sem backend, com os dados de demonstração. O backend são 15
+containers, perto de 6,6 GB de memória no Compose, e não cabe nos planos
+gratuitos de hospedagem de containers. A Vercel publica o `dist` estático e
+dá uma prévia para cada PR, com a detecção do Vite pronta.
+
+O `vercel.json` diz tudo o que o build precisa: instala com o pnpm, roda
+`build:demo` e manda toda rota para o `index.html`, para que
+`/admin/vendas` aberto direto não dê 404. Para publicar:
+
+1. Importar o repositório na Vercel (Add New, Project).
+2. Criar a variável `ENABLE_EXPERIMENTAL_COREPACK=1`, para a Vercel usar a
+   versão do pnpm fixada em `packageManager`.
+3. Publicar. Cada push na `main` atualiza o site, e cada PR ganha a própria
+   prévia.
+
+Custo aceito: os dados voltam ao começo a cada recarga, e o pagamento, as
+vendas e as notificações são simulados. A tela Entrar avisa disso e mostra as
+contas da demonstração.
+
+Alternativa: **backend numa VM gratuita**, como a ARM do Oracle Cloud Always
+Free, que tem memória para o Compose inteiro. Fica para depois: pede cartão de
+crédito, domínio com HTTPS, a origem da Vercel no CORS do gateway e alguém
+cuidando do servidor.
+
 ---
 
 ## Telas
@@ -1027,7 +1055,7 @@ topo abaixo de 1024px:
 - [x] Acessibilidade conferida pelo axe nos dois temas
 - [x] Storybook com o design system e os estados das telas
 - [x] Mocks do MSW no navegador, nos testes e no Storybook
-- [x] 527 testes unitários e de componente, e jornadas ponta a ponta no Playwright
+- [x] 562 testes unitários e de componente, e jornadas ponta a ponta no Playwright
 - [x] Pipeline de CI com lint, formatação, tipos, testes, build e Storybook a
   cada push
 - [x] Backoffice (spec 002): pedidos com envio, entrega e cancelamento,
@@ -1040,7 +1068,9 @@ topo abaixo de 1024px:
   `catalog` por um momento
 - [x] Medir no Lighthouse (T044): LCP de 0,77 s e CLS 0 no celular com 4G
   simulado
-- [ ] Ajustes menores da revisão final da loja, listados no fim de
-  [tasks.md](specs/001-loja/tasks.md#depois-da-revisão-final)
+- [x] Ajustes menores das revisões finais da loja e do backoffice, listados no
+  fim de [001-loja/tasks.md](specs/001-loja/tasks.md#depois-da-revisão-final) e
+  [002-backoffice/tasks.md](specs/002-backoffice/tasks.md#depois-da-revisão-final)
+- [x] Deploy preparado: `vercel.json` e `build:demo`, com a demonstração nos mocks
 - [ ] Validar as respostas da API com schema nas bordas
-- [ ] Deploy
+- [ ] Publicar a demonstração na Vercel e pôr o link aqui

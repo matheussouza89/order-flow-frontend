@@ -53,7 +53,11 @@ export const authHandlers: RequestHandler[] = [
       { status: 201 },
     )
   }),
-  http.post(`${API}/auth/refresh`, () => HttpResponse.json(mockTokens())),
+  http.post(`${API}/auth/refresh`, async ({ request }) => {
+    const body = (await request.json()) as { refreshToken?: string }
+    const sub = body.refreshToken?.startsWith('refresh-') ? body.refreshToken.slice(8) : undefined
+    return HttpResponse.json(mockTokens(sub, sub === 'admin' ? 'ADMIN' : 'USER'))
+  }),
 ]
 
 function fieldError(field: string, text: string) {

@@ -8,6 +8,7 @@
     "dev": "vite",
     "dev:mocks": "vite --mode mocks",
     "build": "vite build && tsc -b",
+    "build:demo": "vite build --mode mocks",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
